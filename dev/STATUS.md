@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/04-window-and-cli
-**Report counter:** 3/4 completed steps
-**Last report:** none
+**Next step:** phase-0/05-mcp-server
+**Report counter:** 0/4 completed steps
+**Last report:** dev/reports/2026-12-06-phase-0-interim.md
 **Completed phases:** none
 
 ## Phases
@@ -26,7 +26,7 @@ Rules: CLAUDE.md → "Session rules".
 | [01-skeleton](steps/phase-0/01-skeleton.md) | done | 3a54c12 |
 | [02-runtime-spike](steps/phase-0/02-runtime-spike.md) | done | 0b0989c |
 | [03-render-basic](steps/phase-0/03-render-basic.md) | done | d9ccca6 |
-| [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | pending | |
+| [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
 | [05-mcp-server](steps/phase-0/05-mcp-server.md) | pending | |
 | [06-inputs](steps/phase-0/06-inputs.md) | pending | |
 | [07-gate](steps/phase-0/07-gate.md) | pending | |
@@ -39,14 +39,6 @@ States: pending · partial · done · skipped · deferred
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 01-skeleton — done (3a54c12)
-- What exists: workspace `Cargo.toml` (MIT OR Apache-2.0), crates `ekran-core` (`VERSION`), `ekran-egui` (empty), `ekran` (bin prints version); `scripts/setup.sh`, `scripts/check.sh` (log /tmp/ekran-check.log, last line `check: OK|FAIL`), `scripts/vendor_sync.sh <commit>`; `.github/workflows/check.yml` (ubuntu/macos/windows); `NOTICE`.
-- Next step uses: `vendor/a2ui/specification/v1_0/{json,test/cases}`, `vendor/a2ui/catalogs/basic/v1`; pinned commit in `vendor/UPSTREAM` (aaf3b14).
-- Run: `bash scripts/setup.sh && bash scripts/check.sh`
-- Measured: nothing.
-- Decision: Cargo.lock committed (binary crate); `unsafe_code = "forbid"` workspace lint; vendor copies spec v1_0 test/ (conformance cases) but not root `conformance/`.
-- Open: none (CI green on ubuntu, macos, windows: run 47690042564).
 
 ### 02-runtime-spike — done (0b0989c)
 - What exists: `ekran-core` `Runtime` trait (`apply`, `apply_all`, `surface_ids`, `tree`, `value`, `write`, `dispatch`) + `Node {id, component, props, scope, children}`; impl `A2uiRs::new()` over a2ui-runtime 0.4.0 + basic catalog; `tests/basic_examples.rs`.
@@ -63,4 +55,12 @@ States: pending · partial · done · skipped · deferred
 - Measured: gallery 22/43 with zero placeholders; snapshots identical within tolerance on ubuntu/macos/windows CI; tests 117 s → 0.7 s (results/2026-12-06-snapshot-tests.json). Visual check (contact-card, button): layout, text, icons, card border correct; primary button contrast fixed after.
 - Decision: D-010 (own CPU rasterizer, no GPU/kittest), D-011 (egui =0.38.0 + monochrome emoji fonts for icons), D-012 (dev opt-level).
 - Open: Row/Column `justify`/`weight` approximated (spaceBetween via columns); Markdown only headings/bold; CI clippy is newer than local 1.97 (pin toolchain?).
+
+### 04-window-and-cli — done (4e364df)
+- What exists: `ekran-egui` `Session::new(&msgs, surface)` + `Session::ui(ui) -> (DrawOutput, Option<Outcome>)`; `Outcome {surface, action, context, message, closed, timeout}` (`to_json`, `exit_code`); `show_window(session, &WindowOptions)` (eframe/glow, Esc closes, timeout); `Harness::click(id)`; `parse_payload`; `ekran` CLI `show <file|-> [--screenshot --timeout --title --size --theme --surface]`.
+- Next step uses: MCP tool calls `parse_payload` → `Session::new` → `show_window` (main thread on macOS!) or `render_messages`+`encode_png` for screenshots; result `Outcome::to_json()`.
+- Run: `cargo run -p ekran -- show crates/ekran-egui/tests/fixtures/approval.json --screenshot /tmp/a.png`
+- Measured: release binary 24.5 MB (17.9 MB stripped), `--screenshot` 52 ms, 4 vCPU Xeon (results/2026-12-06-cli-binary.json); window not run (no display).
+- Decision: D-013 (eframe glow, std arg parsing), D-014 (CLI JSON/exit-code contract).
+- Open: binary size (release profile untuned); window focus/on-top only via `Focus` command, untested until 07-gate.
 
