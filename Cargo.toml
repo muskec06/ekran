@@ -1,0 +1,13 @@
+[workspace]
+resolver = "2"
+members = ["crates/ekran-core", "crates/ekran-egui", "crates/ekran"]
+
+[workspace.package]
+version = "0.0.1"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/muskec06/ekran"
+rust-version = "1.80"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"

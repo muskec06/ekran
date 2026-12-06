@@ -1,0 +1,8 @@
+Ekran
+Copyright (c) 2026 Ekran contributors
+Licensed under MIT OR Apache-2.0 (see LICENSE-MIT, LICENSE-APACHE).
+
+This repository includes files from the A2UI project
+(https://github.com/a2ui-project/a2ui) under vendor/a2ui, at the commit
+recorded in vendor/UPSTREAM. Those files are licensed under the Apache
+License, Version 2.0; see vendor/a2ui/LICENSE.

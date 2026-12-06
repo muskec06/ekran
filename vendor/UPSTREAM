@@ -1,0 +1,4 @@
+repository: https://github.com/a2ui-project/a2ui
+commit: aaf3b14ece0688a1818bd968cf2991ed85899d8e
+synced: 2026-12-06
+paths: specification/v1_0/{docs,json,test}, catalogs/basic/v1, LICENSE
