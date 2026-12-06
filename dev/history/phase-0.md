@@ -7,3 +7,11 @@
 - Measured: nothing.
 - Decision: Cargo.lock committed (binary crate); `unsafe_code = "forbid"` workspace lint; vendor copies spec v1_0 test/ (conformance cases) but not root `conformance/`.
 - Open: none (CI green on ubuntu, macos, windows: run 47690042564).
+
+### 02-runtime-spike — done (0b0989c)
+- What exists: `ekran-core` `Runtime` trait (`apply`, `apply_all`, `surface_ids`, `tree`, `value`, `write`, `dispatch`) + `Node {id, component, props, scope, children}`; impl `A2uiRs::new()` over a2ui-runtime 0.4.0 + basic catalog; `tests/basic_examples.rs`.
+- Next step uses: `A2uiRs::new()?.apply_all(&msgs)?; rt.tree(surface_id)?` → evaluated props; template children expanded with `scope` (e.g. `/rows/1`); empty `component` = placeholder.
+- Run: `cargo test -p ekran-core --test basic_examples -- --nocapture`
+- Measured: 43/43 basic examples load (39/43 before fixes); 74 deps; clean core build 25 s debug / 66.7 s release, 4 vCPU Xeon (results/2026-12-06-runtime-spike.json).
+- Decision: D-009 (crate adopted; `@checks`/`@accessibility`/`@catalogId`/`@metadata` shim for a2ui#4044; progressive-rendering rules). Workspace rust-version → 1.88.
+- Open: local `functionCall` actions not dispatched yet (NO_EVENT_ACTION); drop the key shim when a2ui-runtime catches up.

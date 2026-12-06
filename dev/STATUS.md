@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/05-mcp-server
-**Report counter:** 0/4 completed steps
+**Next step:** phase-0/06-inputs
+**Report counter:** 1/4 completed steps
 **Last report:** dev/reports/2026-12-06-phase-0-interim.md
 **Completed phases:** none
 
@@ -27,7 +27,7 @@ Rules: CLAUDE.md → "Session rules".
 | [02-runtime-spike](steps/phase-0/02-runtime-spike.md) | done | 0b0989c |
 | [03-render-basic](steps/phase-0/03-render-basic.md) | done | d9ccca6 |
 | [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
-| [05-mcp-server](steps/phase-0/05-mcp-server.md) | pending | |
+| [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
 | [06-inputs](steps/phase-0/06-inputs.md) | pending | |
 | [07-gate](steps/phase-0/07-gate.md) | pending | |
 
@@ -39,14 +39,6 @@ States: pending · partial · done · skipped · deferred
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 02-runtime-spike — done (0b0989c)
-- What exists: `ekran-core` `Runtime` trait (`apply`, `apply_all`, `surface_ids`, `tree`, `value`, `write`, `dispatch`) + `Node {id, component, props, scope, children}`; impl `A2uiRs::new()` over a2ui-runtime 0.4.0 + basic catalog; `tests/basic_examples.rs`.
-- Next step uses: `A2uiRs::new()?.apply_all(&msgs)?; rt.tree(surface_id)?` → evaluated props; template children expanded with `scope` (e.g. `/rows/1`); empty `component` = placeholder.
-- Run: `cargo test -p ekran-core --test basic_examples -- --nocapture`
-- Measured: 43/43 basic examples load (39/43 before fixes); 74 deps; clean core build 25 s debug / 66.7 s release, 4 vCPU Xeon (results/2026-12-06-runtime-spike.json).
-- Decision: D-009 (crate adopted; `@checks`/`@accessibility`/`@catalogId`/`@metadata` shim for a2ui#4044; progressive-rendering rules). Workspace rust-version → 1.88.
-- Open: local `functionCall` actions not dispatched yet (NO_EVENT_ACTION); drop the key shim when a2ui-runtime catches up.
 
 ### 03-render-basic — done (d9ccca6)
 - What exists: `ekran-egui` `draw(ui, &Node) -> DrawOutput {activations, placeholders}` (Text, Row, Column, List, Card, Button, Divider, Icon; others → labelled placeholder); `Theme::{Light,Dark}`; `headless::{render, render_messages, encode_png, decode_png, diff}`; `raster::Rasterizer` (CPU); `tests/snapshots.rs` + `tests/fixtures/*.json` → `snapshots/*.png`.
@@ -63,4 +55,12 @@ States: pending · partial · done · skipped · deferred
 - Measured: release binary 24.5 MB (17.9 MB stripped), `--screenshot` 52 ms, 4 vCPU Xeon (results/2026-12-06-cli-binary.json); window not run (no display).
 - Decision: D-013 (eframe glow, std arg parsing), D-014 (CLI JSON/exit-code contract).
 - Open: binary size (release profile untuned); window focus/on-top only via `Focus` command, untested until 07-gate.
+
+### 05-mcp-server — done (b45645b)
+- What exists: `crates/ekran/src/mcp.rs` (`serve()`: JSON-RPC over stdio; tools `show`, `screenshot`, `close`); `base64.rs`; lib `ekran_egui::screenshot(&msgs, surface, &opts) -> Screenshot` (shared by CLI and MCP); `WindowOptions.close` signal; `Runtime::apply_all` errors prefixed `messages[i]:`; `docs/claude-code.md`.
+- Next step uses: new input components draw in `ekran-egui/src/draw.rs` and write back via `Runtime::write(surface, scope, path, value)` (Session needs `&mut` runtime access for that).
+- Run: `cargo test -p ekran --test mcp`
+- Measured: nothing new.
+- Decision: D-015 (own JSON-RPC loop, no rmcp), D-016 (main-thread request loop; `close` from reader thread).
+- Open: `show` over MCP untested with a real window (07-gate); `close` answers before queued requests (by design).
 
