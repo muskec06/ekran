@@ -136,3 +136,42 @@ fn missing_child_is_placeholder() {
     assert_eq!(tree.children[0].id, "later");
     assert_eq!(tree.children[0].component, "");
 }
+
+#[test]
+fn checks_fail_until_data_is_valid() {
+    let mut rt = A2uiRs::new().unwrap();
+    rt.apply_all(&load("login-form.json")).unwrap();
+    let id = rt.surface_ids().remove(0);
+    let tree = rt.tree(&id).unwrap();
+    let email = find(&tree, "email_field").unwrap();
+    assert_eq!(email.bindings["value"], "/email");
+    assert!(email.has_check_errors());
+    assert_eq!(email.check_failures[0].message, "Email is required");
+    assert!(find(&tree, "login_btn").unwrap().has_check_errors());
+
+    rt.write(&id, "/", "/email", "ada@example.com".into())
+        .unwrap();
+    rt.write(&id, "/", "/password", "long-enough".into())
+        .unwrap();
+    let tree = rt.tree(&id).unwrap();
+    assert!(!find(&tree, "email_field").unwrap().has_check_errors());
+    assert!(!find(&tree, "login_btn").unwrap().has_check_errors());
+}
+
+#[test]
+fn dynamic_boolean_coercion() {
+    use ekran_core::coerce_bool;
+    use serde_json::json;
+    for (value, expected) in [
+        (json!(true), true),
+        (json!({"valid": false}), false),
+        (json!("TRUE"), true),
+        (json!("hello"), false),
+        (json!(0), false),
+        (json!(2.5), true),
+        (json!(null), false),
+        (json!([1]), false),
+    ] {
+        assert_eq!(coerce_bool(&value), expected, "{value}");
+    }
+}

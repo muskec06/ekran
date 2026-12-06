@@ -12,7 +12,7 @@ Rules: CLAUDE.md → "Session rules".
 
 | Phase | Name | Steps | State |
 | --- | --- | --- | --- |
-| 0 | Proof | 7 | active |
+| 0 | Proof | 8 | active |
 | 1 | Useful | — | steps written at the Phase 0 gate |
 | 2 | Launch | — | pending |
 | 3 | Beyond | — | pending |
@@ -28,7 +28,8 @@ Rules: CLAUDE.md → "Session rules".
 | [03-render-basic](steps/phase-0/03-render-basic.md) | done | d9ccca6 |
 | [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
 | [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
-| [06-inputs](steps/phase-0/06-inputs.md) | pending | |
+| [06a-inputs](steps/phase-0/06a-inputs.md) | pending | |
+| [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | pending | |
 | [07-gate](steps/phase-0/07-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred

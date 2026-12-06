@@ -8,6 +8,7 @@
 mod draw;
 pub mod headless;
 mod icons;
+mod inputs;
 pub mod raster;
 mod session;
 mod window;

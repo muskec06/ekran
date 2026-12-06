@@ -84,6 +84,28 @@ snapshot!(
     Theme::Light
 );
 snapshot!(approval, "approval", fixture("approval"), Theme::Light);
+snapshot!(textfield, "textfield", fixture("textfield"), Theme::Light);
+snapshot!(checkbox, "checkbox", fixture("checkbox"), Theme::Light);
+snapshot!(
+    choicepicker,
+    "choicepicker",
+    fixture("choicepicker"),
+    Theme::Light
+);
+snapshot!(slider, "slider", fixture("slider"), Theme::Light);
+snapshot!(datetime, "datetime", fixture("datetime"), Theme::Light);
+snapshot!(
+    order_form,
+    "order-form",
+    fixture("order-form"),
+    Theme::Light
+);
+snapshot!(
+    order_form_dark,
+    "order-form-dark",
+    fixture("order-form"),
+    Theme::Dark
+);
 snapshot!(card_dark, "card-dark", fixture("card"), Theme::Dark);
 snapshot!(button_dark, "button-dark", fixture("button"), Theme::Dark);
 snapshot!(

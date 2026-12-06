@@ -1,0 +1,51 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "s",
+   "value": {
+    "sub": true,
+    "terms": false
+   }
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "id": "a",
+     "component": "CheckBox",
+     "label": "Subscribe",
+     "value": {
+      "@path": "/sub"
+     }
+    },
+    {
+     "id": "b",
+     "component": "CheckBox",
+     "label": "Accept terms",
+     "value": {
+      "@path": "/terms"
+     }
+    }
+   ]
+  }
+ }
+]

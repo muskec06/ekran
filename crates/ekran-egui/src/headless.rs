@@ -267,6 +267,33 @@ impl Harness {
         result
     }
 
+    /// Clicks component `component_id` to focus it, then types `text`.
+    pub fn type_text(&mut self, component_id: &str, text: &str) -> Option<crate::Outcome> {
+        let clicked = self.click(component_id);
+        clicked.or(self.frame(vec![egui::Event::Text(text.to_owned())]).1)
+    }
+
+    /// Presses and releases `key`; returns the outcome it produced.
+    pub fn key(&mut self, key: egui::Key) -> Option<crate::Outcome> {
+        let event = |pressed| egui::Event::Key {
+            key,
+            physical_key: None,
+            pressed,
+            repeat: false,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let outcome = self.frame(vec![event(true)]).1;
+        outcome.or(self.frame(vec![event(false)]).1)
+    }
+
+    /// The data-model value at absolute `path` of the shown surface.
+    pub fn value(&self, path: &str) -> Option<Value> {
+        use ekran_core::Runtime;
+        self.session
+            .runtime()
+            .value(self.session.surface(), "/", path)
+    }
+
     /// Clicks the centre of component `component_id` (the first instance
     /// drawn); returns the outcome the click produced.
     pub fn click(&mut self, component_id: &str) -> Option<crate::Outcome> {

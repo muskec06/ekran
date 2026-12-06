@@ -1,6 +1,7 @@
 //! The protocol-state interface the renderer and the front ends use.
 
 use serde_json::{Map, Value};
+use std::collections::BTreeMap;
 use std::fmt;
 
 /// One component of a surface after children and bindings are resolved.
@@ -19,6 +20,29 @@ pub struct Node {
     pub scope: String,
     /// Resolved children, in order (template children expanded).
     pub children: Vec<Node>,
+    /// Properties bound with `{"@path": ...}`: property name → absolute
+    /// data-model pointer, where user input is written back.
+    pub bindings: BTreeMap<String, String>,
+    /// `@checks` rules that currently fail, in rule order.
+    pub check_failures: Vec<CheckFailure>,
+}
+
+/// A failed `@checks` rule, coerced to a `ValidationResult` as the spec
+/// describes ("DynamicBoolean and CheckRule Coercion").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CheckFailure {
+    /// Message for the user (from the result, else the rule).
+    pub message: String,
+    /// `error`, `warning` or `info`.
+    pub severity: String,
+}
+
+impl Node {
+    /// Whether any failing check has severity `error` (a Button with one
+    /// is disabled).
+    pub fn has_check_errors(&self) -> bool {
+        self.check_failures.iter().any(|f| f.severity == "error")
+    }
 }
 
 /// An error from applying a message or reading state.

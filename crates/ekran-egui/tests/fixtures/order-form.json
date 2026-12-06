@@ -1,0 +1,195 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "s",
+   "value": {
+    "order": {
+     "name": "",
+     "size": [
+      "s"
+     ],
+     "extras": [],
+     "cups": 1,
+     "gift": false,
+     "time": "08:30"
+    }
+   }
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Card",
+     "child": "form"
+    },
+    {
+     "id": "form",
+     "component": "Column",
+     "children": [
+      "title",
+      "name",
+      "size",
+      "extras",
+      "qty",
+      "gift",
+      "when",
+      "submit"
+     ]
+    },
+    {
+     "id": "title",
+     "component": "Text",
+     "text": "## Coffee order"
+    },
+    {
+     "id": "name",
+     "component": "TextField",
+     "label": "Name",
+     "value": {
+      "@path": "/order/name"
+     },
+     "@checks": [
+      {
+       "condition": {
+        "@call": "required",
+        "args": {
+         "value": {
+          "@path": "/order/name"
+         }
+        }
+       },
+       "message": "Name is required"
+      }
+     ]
+    },
+    {
+     "id": "size",
+     "component": "ChoicePicker",
+     "label": "Size",
+     "options": [
+      {
+       "label": "Small",
+       "value": "s"
+      },
+      {
+       "label": "Large",
+       "value": "l"
+      }
+     ],
+     "value": {
+      "@path": "/order/size"
+     }
+    },
+    {
+     "id": "extras",
+     "component": "ChoicePicker",
+     "label": "Extras",
+     "variant": "multipleSelection",
+     "options": [
+      {
+       "label": "Milk",
+       "value": "milk"
+      },
+      {
+       "label": "Sugar",
+       "value": "sugar"
+      }
+     ],
+     "value": {
+      "@path": "/order/extras"
+     }
+    },
+    {
+     "id": "qty",
+     "component": "Slider",
+     "label": "Cups",
+     "min": 1,
+     "max": 5,
+     "steps": 4,
+     "value": {
+      "@path": "/order/cups"
+     }
+    },
+    {
+     "id": "gift",
+     "component": "CheckBox",
+     "label": "Gift wrap",
+     "value": {
+      "@path": "/order/gift"
+     }
+    },
+    {
+     "id": "when",
+     "component": "DateTimeInput",
+     "label": "Pickup time",
+     "enableDate": false,
+     "enableTime": true,
+     "value": {
+      "@path": "/order/time"
+     }
+    },
+    {
+     "id": "submit",
+     "component": "Button",
+     "variant": "primary",
+     "child": "submit_label",
+     "@checks": [
+      {
+       "condition": {
+        "@call": "required",
+        "args": {
+         "value": {
+          "@path": "/order/name"
+         }
+        }
+       },
+       "message": "Name is required"
+      }
+     ],
+     "action": {
+      "event": {
+       "name": "placeOrder",
+       "context": {
+        "name": {
+         "@path": "/order/name"
+        },
+        "size": {
+         "@path": "/order/size"
+        },
+        "extras": {
+         "@path": "/order/extras"
+        },
+        "cups": {
+         "@path": "/order/cups"
+        },
+        "gift": {
+         "@path": "/order/gift"
+        },
+        "time": {
+         "@path": "/order/time"
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "submit_label",
+     "component": "Text",
+     "text": "Place order"
+    }
+   ]
+  }
+ }
+]

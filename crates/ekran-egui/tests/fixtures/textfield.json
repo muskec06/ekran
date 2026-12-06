@@ -1,0 +1,75 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "s",
+   "value": {
+    "name": "Ada",
+    "pw": "secret",
+    "notes": "",
+    "qty": "2"
+   }
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "a",
+      "b",
+      "c",
+      "d"
+     ]
+    },
+    {
+     "id": "a",
+     "component": "TextField",
+     "label": "Name",
+     "value": {
+      "@path": "/name"
+     }
+    },
+    {
+     "id": "b",
+     "component": "TextField",
+     "label": "Password",
+     "variant": "obscured",
+     "value": {
+      "@path": "/pw"
+     }
+    },
+    {
+     "id": "c",
+     "component": "TextField",
+     "label": "Notes",
+     "variant": "longText",
+     "value": {
+      "@path": "/notes"
+     },
+     "placeholder": "Anything else?"
+    },
+    {
+     "id": "d",
+     "component": "TextField",
+     "label": "Quantity",
+     "variant": "number",
+     "value": {
+      "@path": "/qty"
+     }
+    }
+   ]
+  }
+ }
+]

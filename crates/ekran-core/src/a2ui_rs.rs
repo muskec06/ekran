@@ -1,13 +1,13 @@
 //! [`Runtime`] backed by the `a2ui-runtime` crate (oku-theory/a2ui-rs) and
 //! its embedded A2UI v1.0 basic catalog.
 
-use crate::runtime::{Node, Runtime, RuntimeError};
+use crate::runtime::{CheckFailure, Node, Runtime, RuntimeError};
 use a2ui_runtime::{
     resolve_path, AgentMessage, Catalog, CatalogSet, Evaluator, FunctionRegistry, MessageLimits,
     MessageProcessor, Pointer, Scope, Surface, ValidationRules,
 };
 use serde_json::{json, Map, Value};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Deepest component nesting [`A2uiRs::tree`] resolves.
 const MAX_TREE_DEPTH: usize = 64;
@@ -135,12 +135,20 @@ impl A2uiRs {
                 props: Map::new(),
                 scope: scope.to_string(),
                 children: Vec::new(),
+                bindings: BTreeMap::new(),
+                check_failures: Vec::new(),
             });
         };
         stack.push(id.to_owned());
         let mut props = Map::new();
+        let mut bindings = BTreeMap::new();
         for (key, value) in &raw {
             let key = spec_key(key);
+            if let Some(path) = value.get("@path").and_then(Value::as_str) {
+                if let Ok(at) = resolve_path(path, scope) {
+                    bindings.insert(key.to_owned(), at.to_string());
+                }
+            }
             let kept = if STRUCTURAL.contains(&key) {
                 value.clone()
             } else {
@@ -178,6 +186,10 @@ impl A2uiRs {
             _ => {}
         }
         stack.pop();
+        let check_failures = match raw.get("checks") {
+            Some(Value::Array(rules)) => self.failed_checks(surface, scope, rules),
+            _ => Vec::new(),
+        };
         Ok(Node {
             id: id.to_owned(),
             component: raw
@@ -188,7 +200,51 @@ impl A2uiRs {
             props,
             scope: scope.to_string(),
             children,
+            bindings,
+            check_failures,
         })
+    }
+
+    /// Evaluates `@checks` rules; returns the failing ones.
+    fn failed_checks(
+        &self,
+        surface: &Surface,
+        scope: &Pointer,
+        rules: &[Value],
+    ) -> Vec<CheckFailure> {
+        let mut failures = Vec::new();
+        for rule in rules {
+            let fallback = rule.get("message").and_then(Value::as_str);
+            let result = self.evaluate(surface, scope, &rule["condition"], false);
+            let (valid, message, severity) = match &result {
+                Value::Object(r) if r.get("valid").is_some_and(Value::is_boolean) => (
+                    r["valid"].as_bool().unwrap_or(false),
+                    r.get("message").and_then(Value::as_str).or(fallback),
+                    r.get("severity").and_then(Value::as_str),
+                ),
+                other => (coerce_bool(other), fallback, None),
+            };
+            if !valid {
+                failures.push(CheckFailure {
+                    message: message.unwrap_or("Invalid value").to_owned(),
+                    severity: severity.unwrap_or("error").to_owned(),
+                });
+            }
+        }
+        failures
+    }
+}
+
+/// The spec's "any value → boolean" coercion for `DynamicBoolean`.
+pub fn coerce_bool(value: &Value) -> bool {
+    match value {
+        Value::Bool(b) => *b,
+        Value::Object(r) if r.get("valid").is_some_and(Value::is_boolean) => {
+            r["valid"].as_bool().unwrap_or(false)
+        }
+        Value::String(s) => s.eq_ignore_ascii_case("true"),
+        Value::Number(n) => n.as_f64().is_some_and(|f| f != 0.0),
+        _ => false,
     }
 }
 

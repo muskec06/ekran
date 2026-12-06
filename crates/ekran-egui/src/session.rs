@@ -134,7 +134,18 @@ impl Session {
                 return (DrawOutput::default(), None);
             }
         };
-        let drawn = draw(ui, &tree);
+        let mut drawn = draw(ui, &tree);
+        for (path, value) in &drawn.writes {
+            if let Err(error) = self.runtime.write(&self.surface, "/", path, value.clone()) {
+                eprintln!("ekran: input to {path} ignored: {error}");
+            }
+        }
+        let enter = ui.input(|i| i.key_pressed(egui::Key::Enter));
+        if enter && !drawn.multiline_focused {
+            if let Some(default) = drawn.default_button.clone() {
+                drawn.activations.push(default);
+            }
+        }
         let outcome = drawn.activations.iter().find_map(|a| {
             match self
                 .runtime

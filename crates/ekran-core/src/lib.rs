@@ -9,8 +9,8 @@ mod a2ui_rs;
 mod runtime;
 mod time;
 
-pub use a2ui_rs::A2uiRs;
-pub use runtime::{Node, Runtime, RuntimeError};
+pub use a2ui_rs::{coerce_bool, A2uiRs};
+pub use runtime::{CheckFailure, Node, Runtime, RuntimeError};
 
 /// Crate version, as set in the workspace manifest.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

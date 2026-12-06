@@ -1,0 +1,54 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "s",
+   "value": {
+    "date": "2026-12-24",
+    "time": ""
+   }
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "a",
+      "b"
+     ]
+    },
+    {
+     "id": "a",
+     "component": "DateTimeInput",
+     "label": "Date",
+     "enableDate": true,
+     "value": {
+      "@path": "/date"
+     }
+    },
+    {
+     "id": "b",
+     "component": "DateTimeInput",
+     "label": "Time",
+     "enableDate": false,
+     "enableTime": true,
+     "value": {
+      "@path": "/time"
+     }
+    }
+   ]
+  }
+ }
+]

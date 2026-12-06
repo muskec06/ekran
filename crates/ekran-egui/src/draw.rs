@@ -19,9 +19,15 @@ pub struct Activation {
 pub struct DrawOutput {
     /// Components activated this frame.
     pub activations: Vec<Activation>,
-    /// Screen rectangles (points) of activatable components, for tests and
-    /// accessibility tooling.
+    /// Screen rectangles (points) of interactive components, for tests and
+    /// accessibility tooling; choice options appear as `<id>:<value>`.
     pub hits: Vec<(Activation, egui::Rect)>,
+    /// User input to write back: (absolute data-model pointer, value).
+    pub writes: Vec<(String, Value)>,
+    /// The button Enter activates: the first enabled primary button.
+    pub default_button: Option<Activation>,
+    /// A multi-line text field has focus (Enter types a newline there).
+    pub multiline_focused: bool,
     /// Types of the components drawn as placeholders (unsupported or not
     /// yet arrived; the latter as an empty string), one entry per node.
     pub placeholders: Vec<String>,
@@ -34,7 +40,7 @@ pub fn draw(ui: &mut Ui, node: &Node) -> DrawOutput {
     out
 }
 
-fn str_prop<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
+pub(crate) fn str_prop<'a>(node: &'a Node, key: &str) -> Option<&'a str> {
     node.props.get(key).and_then(Value::as_str)
 }
 
@@ -61,6 +67,11 @@ fn draw_node(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
                 }
             }
             "Icon" => icon(ui, node),
+            "TextField" => crate::inputs::text_field(ui, node, out),
+            "CheckBox" => crate::inputs::check_box(ui, node, out),
+            "ChoicePicker" => crate::inputs::choice_picker(ui, node, out),
+            "Slider" => crate::inputs::slider(ui, node, out),
+            "DateTimeInput" => crate::inputs::date_time(ui, node, out),
             other => placeholder(ui, other, out),
         }
     });
@@ -177,6 +188,14 @@ fn text(ui: &mut Ui, node: &Node) {
 
 fn button(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
     let variant = str_prop(node, "variant").unwrap_or("default");
+    // Spec: a Button with a failing check is disabled.
+    let enabled = !node.has_check_errors();
+    if enabled && variant == "primary" && out.default_button.is_none() {
+        out.default_button = Some(Activation {
+            component_id: node.id.clone(),
+            scope: node.scope.clone(),
+        });
+    }
     let label = node
         .children
         .first()
@@ -194,7 +213,7 @@ fn button(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             "borderless" => button = button.frame(false),
             _ => {}
         }
-        let response = ui.add(button);
+        let response = ui.add_enabled(enabled, button);
         record_hit(out, node, response.rect);
         response.clicked()
     } else {
@@ -229,7 +248,7 @@ fn button(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
     }
 }
 
-fn record_hit(out: &mut DrawOutput, node: &Node, rect: egui::Rect) {
+pub(crate) fn record_hit(out: &mut DrawOutput, node: &Node, rect: egui::Rect) {
     out.hits.push((
         Activation {
             component_id: node.id.clone(),
