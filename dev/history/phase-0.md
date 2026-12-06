@@ -15,3 +15,11 @@
 - Measured: 43/43 basic examples load (39/43 before fixes); 74 deps; clean core build 25 s debug / 66.7 s release, 4 vCPU Xeon (results/2026-12-06-runtime-spike.json).
 - Decision: D-009 (crate adopted; `@checks`/`@accessibility`/`@catalogId`/`@metadata` shim for a2ui#4044; progressive-rendering rules). Workspace rust-version → 1.88.
 - Open: local `functionCall` actions not dispatched yet (NO_EVENT_ACTION); drop the key shim when a2ui-runtime catches up.
+
+### 03-render-basic — done (d9ccca6)
+- What exists: `ekran-egui` `draw(ui, &Node) -> DrawOutput {activations, placeholders}` (Text, Row, Column, List, Card, Button, Divider, Icon; others → labelled placeholder); `Theme::{Light,Dark}`; `headless::{render, render_messages, encode_png, decode_png, diff}`; `raster::Rasterizer` (CPU); `tests/snapshots.rs` + `tests/fixtures/*.json` → `snapshots/*.png`.
+- Next step uses: `render_messages(&msgs, None, &HeadlessOptions{width, pixels_per_point, theme})` → `(Canvas, DrawOutput)`; `encode_png(&canvas)`; in a window call `draw(ui, &runtime.tree(id)?)` and feed `activations` to `Runtime::dispatch`.
+- Run: `cargo test -p ekran-egui -- --nocapture` (`UPDATE_SNAPSHOTS=1` rewrites)
+- Measured: gallery 22/43 with zero placeholders; snapshots identical within tolerance on ubuntu/macos/windows CI; tests 117 s → 0.7 s (results/2026-12-06-snapshot-tests.json). Visual check (contact-card, button): layout, text, icons, card border correct; primary button contrast fixed after.
+- Decision: D-010 (own CPU rasterizer, no GPU/kittest), D-011 (egui =0.38.0 + monochrome emoji fonts for icons), D-012 (dev opt-level).
+- Open: Row/Column `justify`/`weight` approximated (spaceBetween via columns); Markdown only headings/bold; CI clippy is newer than local 1.97 (pin toolchain?).

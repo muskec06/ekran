@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/06-inputs
-**Report counter:** 1/4 completed steps
+**Next step:** phase-0/06b-tabs-modal
+**Report counter:** 2/4 completed steps
 **Last report:** dev/reports/2026-12-06-phase-0-interim.md
 **Completed phases:** none
 
@@ -28,7 +28,7 @@ Rules: CLAUDE.md → "Session rules".
 | [03-render-basic](steps/phase-0/03-render-basic.md) | done | d9ccca6 |
 | [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
 | [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
-| [06a-inputs](steps/phase-0/06a-inputs.md) | pending | |
+| [06a-inputs](steps/phase-0/06a-inputs.md) | done | 9f94aab |
 | [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | pending | |
 | [07-gate](steps/phase-0/07-gate.md) | pending | |
 
@@ -40,14 +40,6 @@ States: pending · partial · done · skipped · deferred
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 03-render-basic — done (d9ccca6)
-- What exists: `ekran-egui` `draw(ui, &Node) -> DrawOutput {activations, placeholders}` (Text, Row, Column, List, Card, Button, Divider, Icon; others → labelled placeholder); `Theme::{Light,Dark}`; `headless::{render, render_messages, encode_png, decode_png, diff}`; `raster::Rasterizer` (CPU); `tests/snapshots.rs` + `tests/fixtures/*.json` → `snapshots/*.png`.
-- Next step uses: `render_messages(&msgs, None, &HeadlessOptions{width, pixels_per_point, theme})` → `(Canvas, DrawOutput)`; `encode_png(&canvas)`; in a window call `draw(ui, &runtime.tree(id)?)` and feed `activations` to `Runtime::dispatch`.
-- Run: `cargo test -p ekran-egui -- --nocapture` (`UPDATE_SNAPSHOTS=1` rewrites)
-- Measured: gallery 22/43 with zero placeholders; snapshots identical within tolerance on ubuntu/macos/windows CI; tests 117 s → 0.7 s (results/2026-12-06-snapshot-tests.json). Visual check (contact-card, button): layout, text, icons, card border correct; primary button contrast fixed after.
-- Decision: D-010 (own CPU rasterizer, no GPU/kittest), D-011 (egui =0.38.0 + monochrome emoji fonts for icons), D-012 (dev opt-level).
-- Open: Row/Column `justify`/`weight` approximated (spaceBetween via columns); Markdown only headings/bold; CI clippy is newer than local 1.97 (pin toolchain?).
 
 ### 04-window-and-cli — done (4e364df)
 - What exists: `ekran-egui` `Session::new(&msgs, surface)` + `Session::ui(ui) -> (DrawOutput, Option<Outcome>)`; `Outcome {surface, action, context, message, closed, timeout}` (`to_json`, `exit_code`); `show_window(session, &WindowOptions)` (eframe/glow, Esc closes, timeout); `Harness::click(id)`; `parse_payload`; `ekran` CLI `show <file|-> [--screenshot --timeout --title --size --theme --surface]`.
@@ -64,4 +56,12 @@ States: pending · partial · done · skipped · deferred
 - Measured: nothing new.
 - Decision: D-015 (own JSON-RPC loop, no rmcp), D-016 (main-thread request loop; `close` from reader thread).
 - Open: `show` over MCP untested with a real window (07-gate); `close` answers before queued requests (by design).
+
+### 06a-inputs — done (9f94aab)
+- What exists: `ekran-egui/src/inputs.rs` (TextField, CheckBox, ChoicePicker, Slider, DateTimeInput as ISO text); `Node.bindings` (prop → pointer), `Node.check_failures` + `has_check_errors()`, `ekran_core::coerce_bool`; `DrawOutput.writes/default_button/multiline_focused`; Session applies writes then dispatches; `Harness::{type_text, key, value}`; `tests/forms.rs`.
+- Next step uses: `A2uiRs::node` children resolution (add Tabs `tabs[].child`, Modal `trigger`/`content`); `draw_node` match in draw.rs.
+- Run: `cargo test -p ekran-egui --test forms`
+- Measured: gallery 29/43 with zero placeholders (was 22); order-form and vendored login-form round-trip in tests.
+- Decision: D-017 (field errors after first edit; button disabled by its own checks; Enter → first enabled primary button). Step 06 split into 06a/06b.
+- Open: no date/time picker widget (text input); Slider drag not covered by a test.
 
