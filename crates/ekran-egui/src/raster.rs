@@ -127,7 +127,7 @@ impl Rasterizer {
             match &prim.primitive {
                 Primitive::Mesh(mesh) => {
                     let texture = self.textures.get(&mesh.texture_id);
-                    for tri in mesh.indices.chunks_exact(3) {
+                    for tri in mesh.indices.as_chunks::<3>().0 {
                         let v = [
                             &mesh.vertices[tri[0] as usize],
                             &mesh.vertices[tri[1] as usize],

@@ -154,8 +154,10 @@ pub fn diff(a: (usize, usize, &[u8]), b: (usize, usize, &[u8]), channel_threshol
         };
     }
     let differing =
-        a.2.chunks_exact(3)
-            .zip(b.2.chunks_exact(3))
+        a.2.as_chunks::<3>()
+            .0
+            .iter()
+            .zip(b.2.as_chunks::<3>().0)
             .filter(|(p, q)| {
                 p.iter()
                     .zip(*q)
