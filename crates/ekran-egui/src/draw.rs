@@ -15,10 +15,13 @@ pub struct Activation {
 }
 
 /// What drawing one frame produced.
-#[derive(Debug, Default, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq)]
 pub struct DrawOutput {
     /// Components activated this frame.
     pub activations: Vec<Activation>,
+    /// Screen rectangles (points) of activatable components, for tests and
+    /// accessibility tooling.
+    pub hits: Vec<(Activation, egui::Rect)>,
     /// Types of the components drawn as placeholders (unsupported or not
     /// yet arrived; the latter as an empty string), one entry per node.
     pub placeholders: Vec<String>,
@@ -191,7 +194,9 @@ fn button(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             "borderless" => button = button.frame(false),
             _ => {}
         }
-        ui.add(button).clicked()
+        let response = ui.add(button);
+        record_hit(out, node, response.rect);
+        response.clicked()
     } else {
         // Composite child: draw it inside a clickable frame.
         let visuals = ui.visuals().clone();
@@ -222,6 +227,16 @@ fn button(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             scope: node.scope.clone(),
         });
     }
+}
+
+fn record_hit(out: &mut DrawOutput, node: &Node, rect: egui::Rect) {
+    out.hits.push((
+        Activation {
+            component_id: node.id.clone(),
+            scope: node.scope.clone(),
+        },
+        rect,
+    ));
 }
 
 /// Fill of primary buttons: the selection colour, dark enough for white

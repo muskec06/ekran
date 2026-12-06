@@ -9,9 +9,13 @@ mod draw;
 pub mod headless;
 mod icons;
 pub mod raster;
+mod session;
+mod window;
 
 pub use draw::{draw, Activation, DrawOutput};
-pub use headless::{render, render_messages, HeadlessOptions};
+pub use headless::{render, render_messages, Harness, HeadlessOptions};
+pub use session::{parse_payload, Outcome, Session};
+pub use window::{show_window, WindowOptions};
 
 /// Light or dark appearance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

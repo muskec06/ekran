@@ -83,6 +83,7 @@ snapshot!(
     fixture("placeholder"),
     Theme::Light
 );
+snapshot!(approval, "approval", fixture("approval"), Theme::Light);
 snapshot!(card_dark, "card-dark", fixture("card"), Theme::Dark);
 snapshot!(button_dark, "button-dark", fixture("button"), Theme::Dark);
 snapshot!(

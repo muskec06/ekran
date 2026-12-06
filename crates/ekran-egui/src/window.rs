@@ -1,0 +1,84 @@
+//! A native window (eframe, OpenGL) that shows a session until the user
+//! acts, closes it, or the timeout passes.
+
+use crate::{Outcome, Session};
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::{Duration, Instant};
+
+/// Options for [`show_window`].
+#[derive(Debug, Clone, PartialEq)]
+pub struct WindowOptions {
+    /// Window title.
+    pub title: String,
+    /// Inner size in points.
+    pub size: [f32; 2],
+    /// Give up after this long without an action.
+    pub timeout: Option<Duration>,
+}
+
+impl Default for WindowOptions {
+    fn default() -> Self {
+        Self {
+            title: "Ekran".into(),
+            size: [520.0, 640.0],
+            timeout: None,
+        }
+    }
+}
+
+/// Shows `session` in a window and blocks until it ends. Must run on the
+/// main thread (a macOS requirement).
+pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome, String> {
+    let surface = session.surface().to_owned();
+    let result: Rc<RefCell<Option<Outcome>>> = Rc::new(RefCell::new(None));
+    let native = eframe::NativeOptions {
+        viewport: egui::ViewportBuilder::default()
+            .with_title(&options.title)
+            .with_inner_size(options.size)
+            .with_active(true),
+        centered: true,
+        ..Default::default()
+    };
+    let deadline = options.timeout.map(|t| Instant::now() + t);
+    let mut session = session;
+    let mut first = true;
+    let sink = Rc::clone(&result);
+    eframe::run_ui_native(&options.title, native, move |ui, _frame| {
+        let ctx = ui.ctx().clone();
+        if first {
+            first = false;
+            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+        }
+        let mut done = None;
+        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+            done = Some(Outcome::closed(session.surface()));
+        }
+        if let Some(deadline) = deadline {
+            let now = Instant::now();
+            if now >= deadline {
+                done = done.or_else(|| Some(Outcome::timed_out(session.surface())));
+            } else {
+                ctx.request_repaint_after(deadline - now);
+            }
+        }
+        let acted = egui::ScrollArea::vertical()
+            .show(ui, |ui| {
+                egui::Frame::new()
+                    .inner_margin(16)
+                    .show(ui, |ui| session.ui(ui).1)
+                    .inner
+            })
+            .inner;
+        done = done.or(acted);
+        if let Some(outcome) = done {
+            if sink.borrow().is_none() {
+                *sink.borrow_mut() = Some(outcome);
+            }
+            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+        }
+    })
+    .map_err(|e| format!("window: {e} (no display? --screenshot renders without one)"))?;
+    let outcome = result.borrow_mut().take();
+    Ok(outcome.unwrap_or_else(|| Outcome::closed(&surface)))
+}

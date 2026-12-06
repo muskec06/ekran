@@ -9,6 +9,8 @@ description = "A screen for terminal AI agents: renders A2UI in a native window"
 
 [dependencies]
 ekran-core = { path = "../ekran-core" }
+ekran-egui = { path = "../ekran-egui" }
+serde_json.workspace = true
 
 [lints]
 workspace = true

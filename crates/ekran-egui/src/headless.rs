@@ -169,3 +169,74 @@ pub fn diff(a: (usize, usize, &[u8]), b: (usize, usize, &[u8]), channel_threshol
         ratio: differing as f64 / (a.0 * a.1).max(1) as f64,
     }
 }
+
+/// Drives a [`Session`](crate::Session) headless with synthetic input, to
+/// test interaction without a display.
+pub struct Harness {
+    ctx: egui::Context,
+    session: crate::Session,
+    options: HeadlessOptions,
+    time: f64,
+}
+
+impl Harness {
+    /// A harness showing `messages` (first surface).
+    pub fn new(messages: &[Value], options: HeadlessOptions) -> Result<Self, RuntimeError> {
+        let ctx = egui::Context::default();
+        ctx.set_visuals(options.theme.visuals());
+        ctx.set_pixels_per_point(options.pixels_per_point);
+        Ok(Self {
+            ctx,
+            session: crate::Session::new(messages, None)?,
+            options,
+            time: 0.0,
+        })
+    }
+
+    /// Runs one frame with `events`.
+    pub fn frame(&mut self, events: Vec<egui::Event>) -> (DrawOutput, Option<crate::Outcome>) {
+        self.time += 1.0 / 60.0;
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(
+                Pos2::ZERO,
+                Vec2::new(self.options.width, MAX_HEIGHT),
+            )),
+            time: Some(self.time),
+            events,
+            ..Default::default()
+        };
+        let mut result = (DrawOutput::default(), None);
+        let session = &mut self.session;
+        let width = self.options.width;
+        let mut output = self.ctx.run_ui(input, |ui| {
+            egui::Frame::new().inner_margin(MARGIN).show(ui, |ui| {
+                ui.set_width(width - 2.0 * MARGIN);
+                result = session.ui(ui);
+            });
+        });
+        output.textures_delta.clear();
+        result
+    }
+
+    /// Clicks the centre of component `component_id` (the first instance
+    /// drawn); returns the outcome the click produced.
+    pub fn click(&mut self, component_id: &str) -> Option<crate::Outcome> {
+        self.frame(Vec::new());
+        let (drawn, _) = self.frame(Vec::new());
+        let rect = drawn
+            .hits
+            .iter()
+            .find(|(a, _)| a.component_id == component_id)
+            .map(|(_, r)| *r)?;
+        let pos = rect.center();
+        let button = |pressed| egui::Event::PointerButton {
+            pos,
+            button: egui::PointerButton::Primary,
+            pressed,
+            modifiers: egui::Modifiers::NONE,
+        };
+        let mut outcome = self.frame(vec![egui::Event::PointerMoved(pos)]).1;
+        outcome = outcome.or(self.frame(vec![button(true)]).1);
+        outcome.or(self.frame(vec![button(false)]).1)
+    }
+}

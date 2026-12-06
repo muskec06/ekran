@@ -1,0 +1,16 @@
+{
+  "name": "cli-binary",
+  "step": "phase-0/04-window-and-cli",
+  "date": "2026-12-06",
+  "machine": "cloud container, 4 vCPU Intel Xeon @ 2.10GHz, Linux 6.18, rustc 1.97.0, x86_64-unknown-linux-gnu",
+  "profile": "release defaults (no LTO, no strip, opt-level 3)",
+  "binary_bytes": 24517016,
+  "binary_bytes_stripped": 17867992,
+  "clean_release_build_seconds": 145,
+  "screenshot_wall_ms": {
+    "command": "ekran show tests/fixtures/approval.json --screenshot a.png (2x, 480 pt wide)",
+    "value": 52,
+    "runs": 1
+  },
+  "window_startup": "not measured (no display in the cloud session)"
+}

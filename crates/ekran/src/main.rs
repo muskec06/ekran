@@ -1,5 +1,197 @@
-//! `ekran` binary. For now it only prints its version.
+//! `ekran` command line. Results go to stdout as one JSON line; logs go to
+//! stderr. Exit codes: 0 action (or screenshot written), 1 error, 2 closed
+//! without an action, 3 timeout.
 
-fn main() {
-    println!("ekran {}", ekran_core::VERSION);
+use ekran_egui::headless::encode_png;
+use ekran_egui::{
+    parse_payload, render_messages, show_window, HeadlessOptions, Session, Theme, WindowOptions,
+};
+use serde_json::{json, Value};
+use std::io::Read;
+use std::process::ExitCode;
+use std::time::Duration;
+
+const USAGE: &str = "\
+usage: ekran show <file.json|-> [options]
+       ekran --version
+
+Shows A2UI v1.0 messages in a native window and prints what the user did
+as one JSON line: {\"surface\", \"action\", \"context\", \"closed\", \"timeout\"}.
+
+options:
+  --screenshot <out.png>  render headless to a PNG and exit (no display needed)
+  --timeout <seconds>     give up after this long (exit 3)
+  --title <text>          window title (default: Ekran)
+  --size <WxH>            window size in points (default: 520x640);
+                          with --screenshot, W is the image width in points
+  --theme <light|dark>    theme for --screenshot (default: light)
+  --surface <id>          surface to show (default: the first one created)
+
+exit codes: 0 action or screenshot, 1 error, 2 closed, 3 timeout";
+
+#[derive(Debug, Default)]
+struct ShowArgs {
+    input: String,
+    screenshot: Option<String>,
+    timeout: Option<f64>,
+    title: Option<String>,
+    size: Option<[f32; 2]>,
+    theme: Theme,
+    surface: Option<String>,
+}
+
+struct Failure {
+    code: &'static str,
+    message: String,
+}
+
+fn fail(code: &'static str, message: impl Into<String>) -> Failure {
+    Failure {
+        code,
+        message: message.into(),
+    }
+}
+
+fn parse_size(text: &str) -> Option<[f32; 2]> {
+    let (w, h) = text.split_once(['x', 'X'])?;
+    let size = [w.trim().parse().ok()?, h.trim().parse().ok()?];
+    (size[0] >= 64.0 && size[1] >= 64.0 && size[0] <= 8192.0 && size[1] <= 8192.0).then_some(size)
+}
+
+fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
+    let mut out = ShowArgs::default();
+    let mut input = None;
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        let mut value = |name: &str| {
+            it.next()
+                .cloned()
+                .ok_or_else(|| fail("USAGE", format!("{name} needs a value")))
+        };
+        match arg.as_str() {
+            "--screenshot" => out.screenshot = Some(value(arg)?),
+            "--timeout" => {
+                let v = value(arg)?;
+                let secs: f64 = v
+                    .parse()
+                    .ok()
+                    .filter(|s: &f64| s.is_finite() && *s > 0.0)
+                    .ok_or_else(|| fail("USAGE", format!("bad --timeout {v:?}")))?;
+                out.timeout = Some(secs);
+            }
+            "--title" => out.title = Some(value(arg)?),
+            "--size" => {
+                let v = value(arg)?;
+                out.size =
+                    Some(parse_size(&v).ok_or_else(|| fail("USAGE", format!("bad --size {v:?}")))?);
+            }
+            "--theme" => {
+                out.theme = match value(arg)?.as_str() {
+                    "light" => Theme::Light,
+                    "dark" => Theme::Dark,
+                    other => return Err(fail("USAGE", format!("bad --theme {other:?}"))),
+                }
+            }
+            "--surface" => out.surface = Some(value(arg)?),
+            flag if flag.starts_with("--") => {
+                return Err(fail("USAGE", format!("unknown option {flag}")))
+            }
+            path if input.is_none() => input = Some(path.to_owned()),
+            extra => return Err(fail("USAGE", format!("unexpected argument {extra:?}"))),
+        }
+    }
+    out.input = input.ok_or_else(|| fail("USAGE", "missing input file (or - for stdin)"))?;
+    Ok(out)
+}
+
+fn read_input(path: &str) -> Result<String, Failure> {
+    let mut text = String::new();
+    if path == "-" {
+        std::io::stdin()
+            .read_to_string(&mut text)
+            .map_err(|e| fail("IO_ERROR", format!("stdin: {e}")))?;
+    } else {
+        text =
+            std::fs::read_to_string(path).map_err(|e| fail("IO_ERROR", format!("{path}: {e}")))?;
+    }
+    Ok(text)
+}
+
+fn runtime_failure(e: ekran_core::RuntimeError) -> Failure {
+    Failure {
+        code: "PAYLOAD_ERROR",
+        message: e.to_string(),
+    }
+}
+
+/// Runs `show`; returns the JSON result and the exit code.
+fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
+    let messages = parse_payload(&read_input(&args.input)?).map_err(runtime_failure)?;
+    if let Some(path) = &args.screenshot {
+        let options = HeadlessOptions {
+            width: args.size.map_or(480.0, |s| s[0]),
+            pixels_per_point: 2.0,
+            theme: args.theme,
+        };
+        let (canvas, drawn) = render_messages(&messages, args.surface.as_deref(), &options)
+            .map_err(runtime_failure)?;
+        std::fs::write(path, encode_png(&canvas))
+            .map_err(|e| fail("IO_ERROR", format!("{path}: {e}")))?;
+        let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
+        return Ok((
+            json!({
+                "surface": session.surface(),
+                "screenshot": path,
+                "width": canvas.width,
+                "height": canvas.height,
+                "placeholders": drawn.placeholders,
+            }),
+            0,
+        ));
+    }
+    let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
+    let mut options = WindowOptions::default();
+    if let Some(title) = &args.title {
+        options.title.clone_from(title);
+    }
+    if let Some(size) = args.size {
+        options.size = size;
+    }
+    options.timeout = args.timeout.map(Duration::from_secs_f64);
+    let outcome = show_window(session, &options).map_err(|e| fail("WINDOW_ERROR", e))?;
+    Ok((outcome.to_json(), outcome.exit_code() as u8))
+}
+
+fn main() -> ExitCode {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        Some("--version" | "-V" | "version") => {
+            println!("ekran {}", ekran_core::VERSION);
+            return ExitCode::SUCCESS;
+        }
+        Some("--help" | "-h" | "help") => {
+            println!("{USAGE}");
+            return ExitCode::SUCCESS;
+        }
+        Some("show") => parse_show(&args[1..]).and_then(|a| show(&a)),
+        Some(other) => Err(fail("USAGE", format!("unknown command {other:?}"))),
+        None => Err(fail("USAGE", "missing command")),
+    };
+    match result {
+        Ok((value, code)) => {
+            println!("{value}");
+            ExitCode::from(code)
+        }
+        Err(failure) => {
+            eprintln!("ekran: {}", failure.message);
+            if failure.code == "USAGE" {
+                eprintln!("{USAGE}");
+            }
+            println!(
+                "{}",
+                json!({"error": {"code": failure.code, "message": failure.message}})
+            );
+            ExitCode::from(1)
+        }
+    }
 }
