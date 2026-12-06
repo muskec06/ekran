@@ -2,9 +2,11 @@
 //! stderr. Exit codes: 0 action (or screenshot written), 1 error, 2 closed
 //! without an action, 3 timeout.
 
-use ekran_egui::headless::encode_png;
+mod base64;
+mod mcp;
+
 use ekran_egui::{
-    parse_payload, render_messages, show_window, HeadlessOptions, Session, Theme, WindowOptions,
+    parse_payload, screenshot, show_window, HeadlessOptions, Session, Theme, WindowOptions,
 };
 use serde_json::{json, Value};
 use std::io::Read;
@@ -13,6 +15,7 @@ use std::time::Duration;
 
 const USAGE: &str = "\
 usage: ekran show <file.json|-> [options]
+       ekran mcp          (MCP server on stdin/stdout)
        ekran --version
 
 Shows A2UI v1.0 messages in a native window and prints what the user did
@@ -133,21 +136,10 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
             pixels_per_point: 2.0,
             theme: args.theme,
         };
-        let (canvas, drawn) = render_messages(&messages, args.surface.as_deref(), &options)
-            .map_err(runtime_failure)?;
-        std::fs::write(path, encode_png(&canvas))
-            .map_err(|e| fail("IO_ERROR", format!("{path}: {e}")))?;
-        let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
-        return Ok((
-            json!({
-                "surface": session.surface(),
-                "screenshot": path,
-                "width": canvas.width,
-                "height": canvas.height,
-                "placeholders": drawn.placeholders,
-            }),
-            0,
-        ));
+        let shot =
+            screenshot(&messages, args.surface.as_deref(), &options).map_err(runtime_failure)?;
+        std::fs::write(path, &shot.png).map_err(|e| fail("IO_ERROR", format!("{path}: {e}")))?;
+        return Ok((shot.summary(Some(path)), 0));
     }
     let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
     let mut options = WindowOptions::default();
@@ -174,6 +166,10 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Some("show") => parse_show(&args[1..]).and_then(|a| show(&a)),
+        Some("mcp") if args.len() == 1 => {
+            mcp::serve();
+            return ExitCode::SUCCESS;
+        }
         Some(other) => Err(fail("USAGE", format!("unknown command {other:?}"))),
         None => Err(fail("USAGE", "missing command")),
     };

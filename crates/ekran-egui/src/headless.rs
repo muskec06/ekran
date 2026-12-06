@@ -103,6 +103,55 @@ pub fn render_messages(
     Ok(render(&runtime.tree(&id)?, options))
 }
 
+/// A rendered PNG and what it shows.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Screenshot {
+    /// PNG bytes.
+    pub png: Vec<u8>,
+    /// Surface rendered.
+    pub surface: String,
+    /// Width in pixels.
+    pub width: usize,
+    /// Height in pixels.
+    pub height: usize,
+    /// Components drawn as placeholders.
+    pub placeholders: Vec<String>,
+}
+
+impl Screenshot {
+    /// Summary for the CLI and MCP (`path` is where the PNG went, if saved).
+    pub fn summary(&self, path: Option<&str>) -> Value {
+        let mut value = serde_json::json!({
+            "surface": self.surface,
+            "width": self.width,
+            "height": self.height,
+            "placeholders": self.placeholders,
+        });
+        if let Some(path) = path {
+            value["screenshot"] = path.into();
+        }
+        value
+    }
+}
+
+/// Renders `messages` headless to a PNG: the screenshot function the CLI
+/// and the MCP server share.
+pub fn screenshot(
+    messages: &[Value],
+    surface: Option<&str>,
+    options: &HeadlessOptions,
+) -> Result<Screenshot, RuntimeError> {
+    let session = crate::Session::new(messages, surface)?;
+    let (canvas, drawn) = render(&session.runtime().tree(session.surface())?, options);
+    Ok(Screenshot {
+        png: encode_png(&canvas),
+        surface: session.surface().to_owned(),
+        width: canvas.width,
+        height: canvas.height,
+        placeholders: drawn.placeholders,
+    })
+}
+
 /// Encodes a canvas as an 8-bit RGB PNG (the canvas is opaque).
 pub fn encode_png(canvas: &Canvas) -> Vec<u8> {
     let mut bytes = Vec::new();

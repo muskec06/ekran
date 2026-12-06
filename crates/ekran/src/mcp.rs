@@ -1,0 +1,295 @@
+//! `ekran mcp`: a Model Context Protocol server on stdin/stdout
+//! (newline-delimited JSON-RPC 2.0). Tools: `show`, `screenshot`, `close`.
+//!
+//! Windows must open on the main thread (macOS; eframe also reuses one event
+//! loop per thread), so the main thread handles requests in order while a
+//! reader thread parses stdin and answers `close` at once, which lets an
+//! agent close a window that is still blocking a `show` call.
+
+use crate::base64;
+use ekran_egui::{
+    parse_payload, screenshot, show_window, HeadlessOptions, Session, Theme, WindowOptions,
+};
+use serde_json::{json, Value};
+use std::io::{BufRead, Write};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::Duration;
+
+/// Protocol versions this server speaks (the tool features used are the
+/// same in all of them).
+const VERSIONS: [&str; 3] = ["2025-06-18", "2025-03-26", "2024-11-05"];
+
+const INSTRUCTIONS: &str = "Ekran shows A2UI v1.0 user interfaces in a native window on the \
+user's screen. Use `show` when you need the user to see something structured (a table, a \
+summary card) or to decide (approve/reject, pick an option): it blocks until they click a \
+button or close the window and returns the action and its context. Use `screenshot` to check \
+how a payload renders without bothering the user. Use `close` to dismiss a window you opened.";
+
+/// Shared between the reader thread and the main thread.
+struct Shared {
+    out: Mutex<std::io::Stdout>,
+    window_open: AtomicBool,
+    close: Arc<AtomicBool>,
+    version: OnceLock<String>,
+}
+
+impl Shared {
+    fn send(&self, value: &Value) {
+        let mut out = self.out.lock().unwrap_or_else(|e| e.into_inner());
+        // A closed stdout means the client is gone; nothing left to do.
+        let _ = writeln!(out, "{value}").and_then(|()| out.flush());
+    }
+
+    fn structured(&self) -> bool {
+        self.version
+            .get()
+            .is_some_and(|v| v.as_str() >= "2025-06-18")
+    }
+}
+
+/// Runs the server until stdin closes.
+pub fn serve() {
+    let shared = Arc::new(Shared {
+        out: Mutex::new(std::io::stdout()),
+        window_open: AtomicBool::new(false),
+        close: Arc::new(AtomicBool::new(false)),
+        version: OnceLock::new(),
+    });
+    let (tx, rx) = mpsc::channel::<Value>();
+    let reader = Arc::clone(&shared);
+    std::thread::spawn(move || {
+        for line in std::io::stdin().lock().lines() {
+            let Ok(line) = line else { break };
+            if line.trim().is_empty() {
+                continue;
+            }
+            let request: Value = match serde_json::from_str(&line) {
+                Ok(v) => v,
+                Err(e) => {
+                    reader.send(&error(Value::Null, -32700, &format!("parse error: {e}")));
+                    continue;
+                }
+            };
+            let is_close =
+                request["method"] == "tools/call" && request["params"]["name"] == "close";
+            if is_close {
+                if let Some(response) = handle(&reader, &request) {
+                    reader.send(&response);
+                }
+            } else if tx.send(request).is_err() {
+                break;
+            }
+        }
+    });
+    eprintln!("ekran mcp: ready (ekran {})", ekran_core::VERSION);
+    for request in rx {
+        if let Some(response) = handle(&shared, &request) {
+            shared.send(&response);
+        }
+    }
+}
+
+fn error(id: Value, code: i64, message: &str) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "error": {"code": code, "message": message}})
+}
+
+fn reply(id: Value, result: Value) -> Value {
+    json!({"jsonrpc": "2.0", "id": id, "result": result})
+}
+
+/// Handles one message; `None` for notifications.
+fn handle(shared: &Shared, request: &Value) -> Option<Value> {
+    let id = request.get("id").cloned();
+    let method = request["method"].as_str().unwrap_or_default();
+    let params = &request["params"];
+    let Some(id) = id else {
+        // Notifications (e.g. notifications/initialized) need no answer.
+        return None;
+    };
+    Some(match method {
+        "initialize" => {
+            let asked = params["protocolVersion"].as_str().unwrap_or_default();
+            let version = VERSIONS
+                .iter()
+                .find(|v| **v == asked)
+                .copied()
+                .unwrap_or(VERSIONS[0]);
+            let _ = shared.version.set(version.to_owned());
+            reply(
+                id,
+                json!({
+                    "protocolVersion": version,
+                    "capabilities": {"tools": {}},
+                    "serverInfo": {"name": "ekran", "version": ekran_core::VERSION},
+                    "instructions": INSTRUCTIONS,
+                }),
+            )
+        }
+        "ping" => reply(id, json!({})),
+        "tools/list" => reply(id, json!({"tools": tools()})),
+        "tools/call" => {
+            let args = params.get("arguments").cloned().unwrap_or(json!({}));
+            match params["name"].as_str().unwrap_or_default() {
+                "show" => reply(id, tool_show(shared, &args)),
+                "screenshot" => reply(id, tool_screenshot(shared, &args)),
+                "close" => reply(id, tool_close(shared)),
+                other => error(id, -32602, &format!("unknown tool {other:?}")),
+            }
+        }
+        other => error(id, -32601, &format!("method not found: {other}")),
+    })
+}
+
+fn messages_schema() -> Value {
+    json!({
+        "type": "array",
+        "items": {"type": "object"},
+        "description": "A2UI v1.0 agent-to-renderer messages, applied in order: createSurface \
+    (catalogId https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json), updateComponents \
+    (one component must have id \"root\"), updateDataModel. Buttons with action.event return \
+    the event name and its resolved context."
+    })
+}
+
+fn tools() -> Value {
+    json!([
+        {
+            "name": "show",
+            "title": "Show UI and wait for the user",
+            "description": "Show an A2UI v1.0 surface in a native window on the user's screen \
+    and wait until they click a button with an event action, close the window, or the timeout \
+    passes. Use it for approvals, choices and structured results the user should see. Returns \
+    {surface, action, context, closed, timeout}: action is the clicked event's name, context its \
+    resolved context. Blocks; give a timeout when the user may be away.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "messages": messages_schema(),
+                    "title": {"type": "string", "description": "Window title (default: Ekran)."},
+                    "timeout": {"type": "number", "description": "Seconds to wait before giving up (default: no limit)."},
+                    "surface": {"type": "string", "description": "Surface to show (default: the first created)."}
+                },
+                "required": ["messages"]
+            }
+        },
+        {
+            "name": "screenshot",
+            "title": "Render UI to an image",
+            "description": "Render an A2UI v1.0 surface headless and return it as a PNG image, \
+    without opening a window or interrupting the user. Use it to check a payload before `show`, \
+    or to look at a result yourself. Also reports components drawn as placeholders (not yet \
+    supported).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "messages": messages_schema(),
+                    "width": {"type": "number", "description": "Image width in points (default 480; pixels are 2x)."},
+                    "theme": {"type": "string", "enum": ["light", "dark"], "description": "Default: light."},
+                    "surface": {"type": "string", "description": "Surface to render (default: the first created)."}
+                },
+                "required": ["messages"]
+            }
+        },
+        {
+            "name": "close",
+            "title": "Close the open window",
+            "description": "Close the window a running `show` call opened (that call then \
+    returns closed: true). Use it when the question became moot. Returns {closed}: false when no \
+    window was open.",
+            "inputSchema": {"type": "object", "properties": {}}
+        }
+    ])
+}
+
+fn tool_error(message: &str) -> Value {
+    json!({"content": [{"type": "text", "text": message}], "isError": true})
+}
+
+fn tool_ok(shared: &Shared, value: Value, mut content: Vec<Value>) -> Value {
+    content.insert(0, json!({"type": "text", "text": value.to_string()}));
+    let mut result = json!({"content": content, "isError": false});
+    if shared.structured() {
+        result["structuredContent"] = value;
+    }
+    result
+}
+
+/// Reads `messages`: an array, `{"messages": [...]}` or a JSON string of either.
+fn messages(args: &Value) -> Result<Vec<Value>, String> {
+    let text = match &args["messages"] {
+        Value::Null => return Err("missing argument: messages".into()),
+        Value::String(s) => s.clone(),
+        other => other.to_string(),
+    };
+    parse_payload(&text).map_err(|e| format!("messages: {e}"))
+}
+
+fn tool_show(shared: &Shared, args: &Value) -> Value {
+    let messages = match messages(args) {
+        Ok(m) => m,
+        Err(e) => return tool_error(&e),
+    };
+    let session = match Session::new(&messages, args["surface"].as_str()) {
+        Ok(s) => s,
+        Err(e) => return tool_error(&format!("invalid payload: {e}")),
+    };
+    let mut options = WindowOptions::default();
+    if let Some(title) = args["title"].as_str() {
+        options.title = title.to_owned();
+    }
+    if let Some(secs) = args["timeout"]
+        .as_f64()
+        .filter(|s| s.is_finite() && *s > 0.0)
+    {
+        options.timeout = Some(Duration::from_secs_f64(secs));
+    }
+    shared.close.store(false, Ordering::SeqCst);
+    options.close = Some(Arc::clone(&shared.close));
+    shared.window_open.store(true, Ordering::SeqCst);
+    let result = show_window(session, &options);
+    shared.window_open.store(false, Ordering::SeqCst);
+    match result {
+        Ok(outcome) => tool_ok(shared, outcome.to_json(), Vec::new()),
+        Err(e) => tool_error(&e),
+    }
+}
+
+fn tool_screenshot(shared: &Shared, args: &Value) -> Value {
+    let messages = match messages(args) {
+        Ok(m) => m,
+        Err(e) => return tool_error(&e),
+    };
+    let width = args["width"]
+        .as_f64()
+        .filter(|w| (64.0..=4096.0).contains(w))
+        .unwrap_or(480.0) as f32;
+    let theme = match args["theme"].as_str() {
+        Some("dark") => Theme::Dark,
+        _ => Theme::Light,
+    };
+    let options = HeadlessOptions {
+        width,
+        pixels_per_point: 2.0,
+        theme,
+    };
+    match screenshot(&messages, args["surface"].as_str(), &options) {
+        Ok(shot) => tool_ok(
+            shared,
+            shot.summary(None),
+            vec![
+                json!({"type": "image", "data": base64::encode(&shot.png), "mimeType": "image/png"}),
+            ],
+        ),
+        Err(e) => tool_error(&format!("invalid payload: {e}")),
+    }
+}
+
+fn tool_close(shared: &Shared) -> Value {
+    let open = shared.window_open.load(Ordering::SeqCst);
+    if open {
+        shared.close.store(true, Ordering::SeqCst);
+    }
+    tool_ok(shared, json!({"closed": open}), Vec::new())
+}

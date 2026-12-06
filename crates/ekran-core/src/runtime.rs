@@ -52,9 +52,16 @@ pub trait Runtime {
     /// Applies one agent-to-renderer message (a JSON object).
     fn apply(&mut self, message: &Value) -> Result<(), RuntimeError>;
 
-    /// Applies a list of messages in order, stopping at the first error.
+    /// Applies a list of messages in order, stopping at the first error,
+    /// whose message is prefixed with `messages[i]: `.
     fn apply_all(&mut self, messages: &[Value]) -> Result<(), RuntimeError> {
-        messages.iter().try_for_each(|m| self.apply(m))
+        for (index, message) in messages.iter().enumerate() {
+            self.apply(message).map_err(|e| RuntimeError {
+                code: e.code,
+                message: format!("messages[{index}]: {}", e.message),
+            })?;
+        }
+        Ok(())
     }
 
     /// Ids of the surfaces currently held, in id order.

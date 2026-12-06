@@ -4,10 +4,12 @@
 use crate::{Outcome, Session};
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Options for [`show_window`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct WindowOptions {
     /// Window title.
     pub title: String,
@@ -15,6 +17,9 @@ pub struct WindowOptions {
     pub size: [f32; 2],
     /// Give up after this long without an action.
     pub timeout: Option<Duration>,
+    /// Set from another thread to close the window (MCP `close`); the
+    /// window checks it at least every 100 ms.
+    pub close: Option<Arc<AtomicBool>>,
 }
 
 impl Default for WindowOptions {
@@ -23,6 +28,7 @@ impl Default for WindowOptions {
             title: "Ekran".into(),
             size: [520.0, 640.0],
             timeout: None,
+            close: None,
         }
     }
 }
@@ -41,6 +47,7 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
         ..Default::default()
     };
     let deadline = options.timeout.map(|t| Instant::now() + t);
+    let close = options.close.clone();
     let mut session = session;
     let mut first = true;
     let sink = Rc::clone(&result);
@@ -53,6 +60,12 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
         let mut done = None;
         if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
             done = Some(Outcome::closed(session.surface()));
+        }
+        if let Some(close) = &close {
+            if close.swap(false, Ordering::SeqCst) {
+                done = Some(Outcome::closed(session.surface()));
+            }
+            ctx.request_repaint_after(Duration::from_millis(100));
         }
         if let Some(deadline) = deadline {
             let now = Instant::now();

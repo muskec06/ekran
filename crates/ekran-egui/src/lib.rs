@@ -13,7 +13,7 @@ mod session;
 mod window;
 
 pub use draw::{draw, Activation, DrawOutput};
-pub use headless::{render, render_messages, Harness, HeadlessOptions};
+pub use headless::{render, render_messages, screenshot, Harness, HeadlessOptions, Screenshot};
 pub use session::{parse_payload, Outcome, Session};
 pub use window::{show_window, WindowOptions};
 
