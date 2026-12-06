@@ -1,0 +1,8 @@
+target/
+*.log
+/tmp/
+out/
+.env
+snapshots/**/*.new.png
+snapshots/**/*.diff.png
+__pycache__/
