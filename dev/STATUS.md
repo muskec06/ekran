@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/01-skeleton
-**Report counter:** 0/4 completed steps
+**Next step:** phase-0/02-runtime-spike
+**Report counter:** 1/4 completed steps
 **Last report:** none
 **Completed phases:** none
 
@@ -23,7 +23,7 @@ Rules: CLAUDE.md → "Session rules".
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-skeleton](steps/phase-0/01-skeleton.md) | pending | |
+| [01-skeleton](steps/phase-0/01-skeleton.md) | done | 3a54c12 |
 | [02-runtime-spike](steps/phase-0/02-runtime-spike.md) | pending | |
 | [03-render-basic](steps/phase-0/03-render-basic.md) | pending | |
 | [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | pending | |
@@ -39,3 +39,12 @@ States: pending · partial · done · skipped · deferred
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
+
+### 01-skeleton — done (3a54c12)
+- What exists: workspace `Cargo.toml` (MIT OR Apache-2.0), crates `ekran-core` (`VERSION`), `ekran-egui` (empty), `ekran` (bin prints version); `scripts/setup.sh`, `scripts/check.sh` (log /tmp/ekran-check.log, last line `check: OK|FAIL`), `scripts/vendor_sync.sh <commit>`; `.github/workflows/check.yml` (ubuntu/macos/windows); `NOTICE`.
+- Next step uses: `vendor/a2ui/specification/v1_0/{json,test/cases}`, `vendor/a2ui/catalogs/basic/v1`; pinned commit in `vendor/UPSTREAM` (aaf3b14).
+- Run: `bash scripts/setup.sh && bash scripts/check.sh`
+- Measured: nothing.
+- Decision: Cargo.lock committed (binary crate); `unsafe_code = "forbid"` workspace lint; vendor copies spec v1_0 test/ (conformance cases) but not root `conformance/`.
+- Open: none (CI green on ubuntu, macos, windows: run 47690042564).
+
