@@ -1,0 +1,86 @@
+//! The protocol-state interface the renderer and the front ends use.
+
+use serde_json::{Map, Value};
+use std::fmt;
+
+/// One component of a surface after children and bindings are resolved.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Node {
+    /// Component id as sent by the agent.
+    pub id: String,
+    /// Component type, e.g. `Text`, `Column`; empty for a component that has
+    /// not arrived yet (progressive rendering placeholder).
+    pub component: String,
+    /// Properties with data bindings and function calls evaluated, except
+    /// `child`, `children`, `action` and `checks`, which stay as sent.
+    pub props: Map<String, Value>,
+    /// The data-model pointer that relative paths resolve against
+    /// (`/` outside templates, the item's pointer inside one).
+    pub scope: String,
+    /// Resolved children, in order (template children expanded).
+    pub children: Vec<Node>,
+}
+
+/// An error from applying a message or reading state.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RuntimeError {
+    /// Protocol error code (e.g. `VALIDATION_FAILED`) or an Ekran code.
+    pub code: String,
+    /// Human-readable message.
+    pub message: String,
+}
+
+impl RuntimeError {
+    pub(crate) fn new(code: &str, message: impl Into<String>) -> Self {
+        Self {
+            code: code.into(),
+            message: message.into(),
+        }
+    }
+}
+
+impl fmt::Display for RuntimeError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "{}: {}", self.code, self.message)
+    }
+}
+
+impl std::error::Error for RuntimeError {}
+
+/// A2UI v1.0 protocol state for a renderer.
+pub trait Runtime {
+    /// Applies one agent-to-renderer message (a JSON object).
+    fn apply(&mut self, message: &Value) -> Result<(), RuntimeError>;
+
+    /// Applies a list of messages in order, stopping at the first error.
+    fn apply_all(&mut self, messages: &[Value]) -> Result<(), RuntimeError> {
+        messages.iter().try_for_each(|m| self.apply(m))
+    }
+
+    /// Ids of the surfaces currently held, in id order.
+    fn surface_ids(&self) -> Vec<String>;
+
+    /// The resolved component tree of a surface, starting at `root`.
+    fn tree(&self, surface_id: &str) -> Result<Node, RuntimeError>;
+
+    /// The data-model value at `path` (absolute, or relative to `scope`).
+    fn value(&self, surface_id: &str, scope: &str, path: &str) -> Option<Value>;
+
+    /// Writes a user-entered value into the data model (two-way bindings).
+    fn write(
+        &mut self,
+        surface_id: &str,
+        scope: &str,
+        path: &str,
+        value: Value,
+    ) -> Result<(), RuntimeError>;
+
+    /// Builds the renderer-to-agent `action` message for the user activating
+    /// the event action of component `component_id` (rendered at `scope`).
+    fn dispatch(
+        &self,
+        surface_id: &str,
+        component_id: &str,
+        scope: &str,
+    ) -> Result<Value, RuntimeError>;
+}

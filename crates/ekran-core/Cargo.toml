@@ -6,5 +6,10 @@ license.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[dependencies]
+a2ui-runtime.workspace = true
+a2ui-catalog-basic.workspace = true
+serde_json.workspace = true
+
 [lints]
 workspace = true

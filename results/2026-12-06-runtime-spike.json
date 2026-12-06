@@ -1,0 +1,19 @@
+{
+  "name": "runtime-spike",
+  "step": "phase-0/02-runtime-spike",
+  "date": "2026-12-06",
+  "machine": "cloud container, 4 vCPU Intel Xeon @ 2.10GHz, Linux 6.18, rustc 1.97.0",
+  "candidate": "a2ui-runtime 0.4.0 + a2ui-catalog-basic 0.4.0 (oku-theory/a2ui-rs)",
+  "licence": "a2ui-runtime: MIT OR Apache-2.0; a2ui-catalog-basic: Apache-2.0",
+  "basic_examples_loaded": "43/43",
+  "basic_examples_loaded_without_shim_and_progressive_rules": "39/43",
+  "failures_without_fixes": {
+    "advanced-form-validator.json": "@checks key (upstream a2ui#4044 renamed envelope keys after 0.4.0)",
+    "login-form.json": "@checks key (same)",
+    "incremental-dashboard.json": "orphan component under strict rules (progressive rendering)",
+    "scaffold-incremental.json": "dangling reference under strict rules (progressive rendering)"
+  },
+  "clean_build_seconds": { "ekran-core_debug": 25.0, "ekran-core_release": 66.7 },
+  "dependency_crates_normal": 74,
+  "dependency_crates_normal_and_build": 76
+}

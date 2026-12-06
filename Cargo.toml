@@ -7,7 +7,12 @@ version = "0.0.1"
 edition = "2021"
 license = "MIT OR Apache-2.0"
 repository = "https://github.com/muskec06/ekran"
-rust-version = "1.80"
+rust-version = "1.88"
 
 [workspace.lints.rust]
 unsafe_code = "forbid"
+
+[workspace.dependencies]
+a2ui-runtime = "0.4.0"
+a2ui-catalog-basic = "0.4.0"
+serde_json = "1"

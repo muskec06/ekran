@@ -7,9 +7,10 @@ A changed decision stays; append "→ replaced by D-MMM".
 | --- | --- | --- | --- | --- |
 | D-001 | 2026-12-06 | planning | Product is "a screen for terminal agents", not a protocol library | Existing Rust A2UI renderers have almost no users; tools with a visible use do |
 | D-002 | 2026-12-06 | planning | Input format is standard A2UI v1.0; extensions only as a custom catalog; no private format | Compatibility with existing agents and SDKs |
-| D-003 | 2026-12-06 | planning | Protocol state from an existing crate if the phase-0/02 spike accepts it; otherwise minimal own runtime | Do not rewrite a conformance-tested runtime |
+| D-003 | 2026-12-06 | planning | Protocol state from an existing crate if the phase-0/02 spike accepts it; otherwise minimal own runtime | Do not rewrite a conformance-tested runtime → replaced by D-009 |
 | D-004 | 2026-12-06 | planning | Renderer is egui; no web view | Pure Rust, headless snapshot tests, small binary |
 | D-005 | 2026-12-06 | planning | A2UI Express is Phase 1, behind a cargo feature, pinned to an upstream commit | Upstream proposal, may change |
 | D-006 | 2026-12-06 | planning | Licence MIT OR Apache-2.0 | Adoption first; matches the Rust ecosystem |
 | D-007 | 2026-12-06 | planning | Repository is English; dev/reports are Turkish; chat with the user is Turkish | Public project, reports are for the user |
 | D-008 | 2026-12-06 | planning | Cloud sessions verify by headless snapshots; real windows by CI matrix and [SCREEN] steps | No display in the cloud session |
+| D-009 | 2026-12-06 | 02-runtime-spike | Protocol state from `a2ui-runtime` 0.4.0 + `a2ui-catalog-basic` 0.4.0 behind `ekran_core::Runtime` (`A2uiRs`); adapter renames the 4 `@`-prefixed envelope keys (a2ui#4044) and allows orphan/dangling/missing-root for progressive rendering | 43/43 vendored basic examples load (39/43 without the adapter fixes); 74 deps, clean core build 25 s debug / 66.7 s release on 4 vCPU (results/2026-12-06-runtime-spike.json); drop the key shim when a2ui-runtime follows #4044 |
