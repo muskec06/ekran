@@ -1,0 +1,15 @@
+{
+  "name": "snapshot-tests",
+  "step": "phase-0/03-render-basic",
+  "date": "2026-12-06",
+  "machine": "cloud container, 4 vCPU Intel Xeon @ 2.10GHz, Linux 6.18, rustc 1.97.0",
+  "what": "cargo test -p ekran-egui (12 snapshots + gallery of 43 examples), wall time of the test binary",
+  "seconds": {
+    "dev_profile_opt0_rows_full_height": 117.3,
+    "dev_opt1_deps_opt2_rows_full_height": 10.1,
+    "dev_opt1_deps_opt2_rows_fixed": 0.7
+  },
+  "note": "the first two runs rasterized 8192 px tall images because of a Row layout bug, fixed in the same step",
+  "gallery_zero_placeholders": "22/43",
+  "snapshot_png_total_kb": 292
+}

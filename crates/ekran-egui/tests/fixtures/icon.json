@@ -1,0 +1,76 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Row",
+     "children": [
+      "i1",
+      "i2",
+      "i3",
+      "i4",
+      "i5",
+      "i6",
+      "i7"
+     ]
+    },
+    {
+     "id": "i1",
+     "component": "Icon",
+     "name": "check"
+    },
+    {
+     "id": "i2",
+     "component": "Icon",
+     "name": "close"
+    },
+    {
+     "id": "i3",
+     "component": "Icon",
+     "name": "star"
+    },
+    {
+     "id": "i4",
+     "component": "Icon",
+     "name": "mail"
+    },
+    {
+     "id": "i5",
+     "component": "Icon",
+     "name": "settings"
+    },
+    {
+     "id": "i6",
+     "component": "Icon",
+     "name": "calendarToday"
+    },
+    {
+     "id": "i7",
+     "component": "Icon",
+     "name": {
+      "@path": "/unknown"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "s",
+   "value": {
+    "unknown": "notAnIcon"
+   }
+  }
+ }
+]

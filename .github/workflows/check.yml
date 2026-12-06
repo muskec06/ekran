@@ -25,3 +25,10 @@ jobs:
       - name: check
         shell: bash
         run: bash scripts/check.sh || { cat "${TMPDIR:-/tmp}/ekran-check.log"; exit 1; }
+      - name: upload snapshot diffs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapshots-${{ matrix.os }}
+          path: snapshots/*.new.png
+          if-no-files-found: ignore

@@ -1,0 +1,169 @@
+//! Headless rendering: component tree → pixels → PNG, and image diffs for
+//! snapshot tests.
+
+use crate::raster::{Canvas, Rasterizer};
+use crate::{draw, DrawOutput, Theme};
+use egui::{Pos2, RawInput, Rect, Vec2};
+use ekran_core::{A2uiRs, Node, Runtime, RuntimeError};
+use serde_json::Value;
+
+/// Options for [`render`].
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct HeadlessOptions {
+    /// Width in points.
+    pub width: f32,
+    /// Pixels per point (2.0 for a crisp screenshot).
+    pub pixels_per_point: f32,
+    /// Appearance.
+    pub theme: Theme,
+}
+
+impl Default for HeadlessOptions {
+    fn default() -> Self {
+        Self {
+            width: 480.0,
+            pixels_per_point: 1.0,
+            theme: Theme::Light,
+        }
+    }
+}
+
+/// Margin around the content, in points.
+const MARGIN: f32 = 16.0;
+/// Height of the layout area; the image is cropped to the content.
+const MAX_HEIGHT: f32 = 8192.0;
+/// egui settles some layouts (sizes measured last frame) after a few passes.
+const PASSES: usize = 3;
+
+/// Renders `tree`; the height follows the content.
+pub fn render(tree: &Node, options: &HeadlessOptions) -> (Canvas, DrawOutput) {
+    let ctx = egui::Context::default();
+    ctx.set_visuals(options.theme.visuals());
+    ctx.set_pixels_per_point(options.pixels_per_point);
+    let mut raster = Rasterizer::new();
+    let mut last = None;
+    for pass in 0..PASSES {
+        let input = RawInput {
+            screen_rect: Some(Rect::from_min_size(
+                Pos2::ZERO,
+                Vec2::new(options.width, MAX_HEIGHT),
+            )),
+            time: Some(0.0),
+            ..Default::default()
+        };
+        let mut drawn = DrawOutput::default();
+        let mut height = 0.0;
+        let mut output = ctx.run_ui(input, |ui| {
+            let inner = egui::Frame::new().inner_margin(MARGIN).show(ui, |ui| {
+                ui.set_width(options.width - 2.0 * MARGIN);
+                draw(ui, tree)
+            });
+            height = inner.response.rect.max.y;
+            drawn = inner.inner;
+        });
+        raster.set_textures(&output.textures_delta);
+        // Nothing is painted before the last pass, so freed textures can go
+        // now; the last pass's frees no longer matter.
+        raster.free_textures(&output.textures_delta);
+        output.textures_delta.clear();
+        if pass + 1 == PASSES {
+            let ppp = output.pixels_per_point;
+            let primitives = ctx.tessellate(output.shapes, ppp);
+            last = Some((primitives, ppp, height, drawn));
+        }
+    }
+    let (primitives, ppp, height, drawn) = last.expect("at least one pass");
+    let width_px = (options.width * ppp).round() as usize;
+    let height_px = ((height.min(MAX_HEIGHT)) * ppp).ceil().max(1.0) as usize;
+    let mut canvas = Canvas::new(width_px, height_px, options.theme.visuals().panel_fill);
+    raster.paint(&mut canvas, &primitives, ppp);
+    (canvas, drawn)
+}
+
+/// Applies `messages` to a fresh runtime and renders surface `surface_id`
+/// (the first surface when `None`).
+pub fn render_messages(
+    messages: &[Value],
+    surface_id: Option<&str>,
+    options: &HeadlessOptions,
+) -> Result<(Canvas, DrawOutput), RuntimeError> {
+    let mut runtime = A2uiRs::new()?;
+    runtime.apply_all(messages)?;
+    let id = match surface_id {
+        Some(id) => id.to_owned(),
+        None => runtime
+            .surface_ids()
+            .into_iter()
+            .next()
+            .ok_or_else(|| RuntimeError {
+                code: "NO_SURFACE".into(),
+                message: "the messages create no surface".into(),
+            })?,
+    };
+    Ok(render(&runtime.tree(&id)?, options))
+}
+
+/// Encodes a canvas as an 8-bit RGB PNG (the canvas is opaque).
+pub fn encode_png(canvas: &Canvas) -> Vec<u8> {
+    let mut bytes = Vec::new();
+    {
+        let mut encoder = png::Encoder::new(&mut bytes, canvas.width as u32, canvas.height as u32);
+        encoder.set_color(png::ColorType::Rgb);
+        encoder.set_depth(png::BitDepth::Eight);
+        encoder.set_compression(png::Compression::High);
+        let rgb: Vec<u8> = canvas
+            .pixels
+            .iter()
+            .flat_map(|c| [c.r(), c.g(), c.b()])
+            .collect();
+        let mut writer = encoder.write_header().expect("png header");
+        writer.write_image_data(&rgb).expect("png data");
+    }
+    bytes
+}
+
+/// Decodes a PNG written by [`encode_png`] into `(width, height, rgb)`.
+pub fn decode_png(bytes: &[u8]) -> Result<(usize, usize, Vec<u8>), String> {
+    let decoder = png::Decoder::new(std::io::Cursor::new(bytes));
+    let mut reader = decoder.read_info().map_err(|e| e.to_string())?;
+    let mut buf = vec![0; reader.output_buffer_size().ok_or("png too large")?];
+    let info = reader.next_frame(&mut buf).map_err(|e| e.to_string())?;
+    if info.color_type != png::ColorType::Rgb || info.bit_depth != png::BitDepth::Eight {
+        return Err(format!("expected 8-bit RGB, got {:?}", info.color_type));
+    }
+    buf.truncate(info.buffer_size());
+    Ok((info.width as usize, info.height as usize, buf))
+}
+
+/// Result of comparing two images.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Diff {
+    /// Pixels whose largest channel difference exceeds the threshold.
+    pub differing: usize,
+    /// Share of differing pixels, 0.0..=1.0 (1.0 when sizes differ).
+    pub ratio: f64,
+}
+
+/// Compares two RGB images; a pixel differs when any channel differs by
+/// more than `channel_threshold`.
+pub fn diff(a: (usize, usize, &[u8]), b: (usize, usize, &[u8]), channel_threshold: u8) -> Diff {
+    if a.0 != b.0 || a.1 != b.1 {
+        return Diff {
+            differing: a.0 * a.1,
+            ratio: 1.0,
+        };
+    }
+    let differing =
+        a.2.chunks_exact(3)
+            .zip(b.2.chunks_exact(3))
+            .filter(|(p, q)| {
+                p.iter()
+                    .zip(*q)
+                    .any(|(x, y)| x.abs_diff(*y) > channel_threshold)
+            })
+            .count();
+    Diff {
+        differing,
+        ratio: differing as f64 / (a.0 * a.1).max(1) as f64,
+    }
+}

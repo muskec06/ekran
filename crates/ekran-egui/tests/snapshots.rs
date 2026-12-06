@@ -1,0 +1,135 @@
+//! Snapshot tests: render a payload headless and compare it with
+//! `snapshots/<name>.png`. `UPDATE_SNAPSHOTS=1 cargo test` rewrites them.
+
+use ekran_egui::headless::{decode_png, diff, encode_png};
+use ekran_egui::{render_messages, HeadlessOptions, Theme};
+use serde_json::Value;
+use std::path::{Path, PathBuf};
+
+/// A pixel differs when a channel differs by more than this.
+const CHANNEL_THRESHOLD: u8 = 16;
+/// At most this share of pixels may differ.
+const MAX_RATIO: f64 = 0.002;
+
+fn root() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
+}
+
+fn fixture(name: &str) -> Vec<Value> {
+    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("tests/fixtures/{name}.json"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+fn example(name: &str) -> Vec<Value> {
+    let path = root().join(format!(
+        "vendor/a2ui/catalogs/basic/v1/examples/{name}.json"
+    ));
+    let doc: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+    doc["messages"].as_array().unwrap().clone()
+}
+
+fn check(name: &str, messages: &[Value], theme: Theme) {
+    let options = HeadlessOptions {
+        theme,
+        ..Default::default()
+    };
+    let (canvas, _) = render_messages(messages, None, &options).expect("render");
+    let png = encode_png(&canvas);
+    let path = root().join(format!("snapshots/{name}.png"));
+    if std::env::var_os("UPDATE_SNAPSHOTS").is_some_and(|v| v == "1") {
+        std::fs::write(&path, &png).unwrap();
+        return;
+    }
+    let Ok(expected) = std::fs::read(&path) else {
+        panic!(
+            "missing snapshot {}; run with UPDATE_SNAPSHOTS=1",
+            path.display()
+        );
+    };
+    let (ew, eh, epx) = decode_png(&expected).unwrap();
+    let (aw, ah, apx) = decode_png(&png).unwrap();
+    let d = diff((ew, eh, &epx), (aw, ah, &apx), CHANNEL_THRESHOLD);
+    if d.ratio > MAX_RATIO {
+        let new = root().join(format!("snapshots/{name}.new.png"));
+        std::fs::write(&new, &png).unwrap();
+        panic!(
+            "snapshot {name} differs: {} px ({:.3}%), {ew}x{eh} vs {aw}x{ah}; actual in {}",
+            d.differing,
+            d.ratio * 100.0,
+            new.display()
+        );
+    }
+}
+
+macro_rules! snapshot {
+    ($test:ident, $name:literal, $messages:expr, $theme:expr) => {
+        #[test]
+        fn $test() {
+            check($name, &$messages, $theme);
+        }
+    };
+}
+
+snapshot!(text, "text", fixture("text"), Theme::Light);
+snapshot!(layout, "layout", fixture("layout"), Theme::Light);
+snapshot!(list, "list", fixture("list"), Theme::Light);
+snapshot!(card, "card", fixture("card"), Theme::Light);
+snapshot!(button, "button", fixture("button"), Theme::Light);
+snapshot!(divider, "divider", fixture("divider"), Theme::Light);
+snapshot!(icon, "icon", fixture("icon"), Theme::Light);
+snapshot!(
+    placeholder,
+    "placeholder",
+    fixture("placeholder"),
+    Theme::Light
+);
+snapshot!(card_dark, "card-dark", fixture("card"), Theme::Dark);
+snapshot!(button_dark, "button-dark", fixture("button"), Theme::Dark);
+snapshot!(
+    contact_card,
+    "example-contact-card",
+    example("contact-card"),
+    Theme::Light
+);
+snapshot!(
+    flight_status,
+    "example-flight-status",
+    example("flight-status"),
+    Theme::Dark
+);
+
+#[test]
+fn placeholders_are_reported() {
+    let (_, out) = render_messages(&fixture("placeholder"), None, &HeadlessOptions::default())
+        .expect("render");
+    assert_eq!(out.placeholders, vec!["Image".to_string(), String::new()]);
+}
+
+/// Every vendored basic example renders; prints how many need no placeholder.
+#[test]
+fn gallery() {
+    let dir = root().join("vendor/a2ui/catalogs/basic/v1/examples");
+    let mut names: Vec<String> = std::fs::read_dir(&dir)
+        .unwrap()
+        .filter_map(|e| e.ok()?.file_name().into_string().ok())
+        .filter_map(|n| n.strip_suffix(".json").map(str::to_owned))
+        .collect();
+    names.sort();
+    let mut clean = 0;
+    for name in &names {
+        let (_, out) = render_messages(&example(name), None, &HeadlessOptions::default())
+            .unwrap_or_else(|e| panic!("{name}: {e}"));
+        if out.placeholders.is_empty() {
+            clean += 1;
+        } else {
+            let mut kinds = out.placeholders.clone();
+            kinds.sort();
+            kinds.dedup();
+            eprintln!("placeholders {name}: {kinds:?}");
+        }
+    }
+    eprintln!(
+        "gallery: {clean}/{} render with zero placeholders",
+        names.len()
+    );
+}

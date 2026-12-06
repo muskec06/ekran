@@ -16,3 +16,13 @@ unsafe_code = "forbid"
 a2ui-runtime = "0.4.0"
 a2ui-catalog-basic = "0.4.0"
 serde_json = "1"
+egui = { version = "=0.38.0", default-features = false, features = ["default_fonts", "monochrome_emoji_fonts"] }
+png = "0.18"
+
+# Headless rendering rasterizes on the CPU; unoptimized it makes snapshot
+# tests slow. Dependencies are built optimized, our crates lightly.
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 2

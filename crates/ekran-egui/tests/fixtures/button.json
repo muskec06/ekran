@@ -1,0 +1,102 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Row",
+     "children": [
+      "b1",
+      "b2",
+      "b3",
+      "b4"
+     ]
+    },
+    {
+     "id": "b1",
+     "component": "Button",
+     "child": "l1",
+     "action": {
+      "event": {
+       "name": "a"
+      }
+     }
+    },
+    {
+     "id": "b2",
+     "component": "Button",
+     "variant": "primary",
+     "child": "l2",
+     "action": {
+      "event": {
+       "name": "b"
+      }
+     }
+    },
+    {
+     "id": "b3",
+     "component": "Button",
+     "variant": "borderless",
+     "child": "l3",
+     "action": {
+      "event": {
+       "name": "c"
+      }
+     }
+    },
+    {
+     "id": "b4",
+     "component": "Button",
+     "child": "r4",
+     "action": {
+      "event": {
+       "name": "d"
+      }
+     }
+    },
+    {
+     "id": "l1",
+     "component": "Text",
+     "text": "Cancel"
+    },
+    {
+     "id": "l2",
+     "component": "Text",
+     "text": "Approve"
+    },
+    {
+     "id": "l3",
+     "component": "Text",
+     "text": "Details"
+    },
+    {
+     "id": "r4",
+     "component": "Row",
+     "children": [
+      "i4",
+      "t4"
+     ]
+    },
+    {
+     "id": "i4",
+     "component": "Icon",
+     "name": "send"
+    },
+    {
+     "id": "t4",
+     "component": "Text",
+     "text": "Send"
+    }
+   ]
+  }
+ }
+]
