@@ -1,0 +1,116 @@
+name: release
+
+# On a tag vX.Y.Z (or vX.Y.Z-rc.N, published as a pre-release): build an
+# archive per OS/arch, publish them with SHA256SUMS as a GitHub Release, then
+# install that release with install.sh / install.ps1 on each OS (D-028).
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Linux on 22.04: glibc 2.35, so the binary runs on older distros too.
+          - { os: ubuntu-22.04, target: x86_64-unknown-linux-gnu }
+          - { os: ubuntu-22.04-arm, target: aarch64-unknown-linux-gnu }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - name: tag matches the crate version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "tag $GITHUB_REF_NAME != v$version"; exit 1; }
+      - name: build
+        shell: bash
+        run: cargo build --release --locked -p ekran --target ${{ matrix.target }}
+      - name: archive
+        shell: bash
+        run: |
+          name=ekran-${{ matrix.target }}
+          mkdir -p "$name/examples"
+          cp target/${{ matrix.target }}/release/ekran "$name/" 2>/dev/null \
+            || cp target/${{ matrix.target }}/release/ekran.exe "$name/"
+          cp examples/*.json "$name/examples/"
+          cp README.md docs/claude-code.md LICENSE-MIT LICENSE-APACHE NOTICE "$name/"
+          if [ "${{ runner.os }}" = Windows ]; then
+            7z a -tzip "$name.zip" "$name" > /dev/null
+          else
+            tar czf "$name.tar.gz" "$name"
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ekran-${{ matrix.target }}
+          path: ekran-${{ matrix.target }}.*
+          retention-days: 7
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: checksums
+        working-directory: dist
+        run: sha256sum ekran-* > SHA256SUMS && cat SHA256SUMS
+      - name: GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flag=""
+          case "$GITHUB_REF_NAME" in *-*) flag="--prerelease" ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+            --title "Ekran $GITHUB_REF_NAME" --generate-notes $flag
+
+  install:
+    needs: publish
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            install.sh
+            install.ps1
+            examples
+      - name: install.sh
+        if: runner.os != 'Windows'
+        env:
+          EKRAN_VERSION: ${{ github.ref_name }}
+        run: |
+          sh install.sh
+          "$HOME/.local/bin/ekran" --version | grep -F "${GITHUB_REF_NAME#v}"
+          "$HOME/.local/bin/ekran" show examples/approve.json --screenshot approve.png
+          test -s approve.png
+      - name: install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          EKRAN_VERSION: ${{ github.ref_name }}
+        run: |
+          ./install.ps1
+          $exe = Join-Path $env:LOCALAPPDATA 'Programs\ekran\ekran.exe'
+          $version = & $exe --version
+          if ($version -notlike "*$($env:GITHUB_REF_NAME.TrimStart('v'))*") { throw "version: $version" }
+          & $exe show examples/approve.json --screenshot approve.png
+          if (-not (Test-Path approve.png)) { throw 'no screenshot' }

@@ -22,6 +22,8 @@ run() {
 run fmt cargo fmt --all -- --check
 run clippy cargo clippy --workspace --all-targets --quiet -- -D warnings
 run test cargo test --workspace --quiet
+# Phase 0 gate as a regression check (CI runs it too).
+run gate-phase0 env EKRAN_GATE_OUT="${TMPDIR:-/tmp}/ekran-gate-phase0.json" python3 scripts/gate_phase0.py
 # The optional A2UI Express input (feature `express`, off by default).
 run clippy-express cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
 run test-express cargo test -p ekran --features express --test express --quiet

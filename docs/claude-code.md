@@ -35,10 +35,36 @@ reason, and `screenshot` reports it in `asset_errors`. The CLI takes the same
 
 ## Install
 
-There is no release yet. Build from a checkout (Rust stable):
+Linux and macOS (x86_64 and arm64); installs to `~/.local/bin`:
 
 ```bash
-cargo install --path crates/ekran
+curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | sh
+```
+
+Windows (x86_64; PowerShell); installs to `%LOCALAPPDATA%\Programs\ekran`
+and adds it to your user PATH:
+
+```powershell
+irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
+```
+
+Both scripts download one archive from
+[GitHub Releases](https://github.com/muskec06/ekran/releases), check its SHA-256
+against the release's `SHA256SUMS`, and copy the binary; nothing else is
+changed. `EKRAN_VERSION=v0.1.0-rc.1` picks a release (pre-releases are
+installed only when named), `EKRAN_INSTALL_DIR` the target folder. You can
+also download an archive by hand and check it with `sha256sum -c SHA256SUMS`.
+
+The binaries are not code-signed yet. The scripts download without the
+browser quarantine flag, so macOS Gatekeeper and Windows SmartScreen do not
+normally stop them; for a file downloaded in a browser on macOS, run
+`xattr -d com.apple.quarantine ekran` once. The Linux builds need glibc 2.35
+or newer (Ubuntu 22.04, Debian 12, Fedora 36).
+
+From source (Rust stable):
+
+```bash
+cargo install --locked --git https://github.com/muskec06/ekran ekran
 ```
 
 ## Add the server

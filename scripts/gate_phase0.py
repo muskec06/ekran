@@ -96,7 +96,8 @@ def gate_mcp():
             pass
     tools = [t["name"] for t in responses.get(2, {}).get("result", {}).get("tools", [])]
     check("mcp: initialize", responses.get(1, {}).get("result", {}).get("serverInfo", {}).get("name") == "ekran")
-    check("mcp: tools/list", tools == ["show", "screenshot", "close"], str(tools))
+    # Phase 0 tools; later phases add more (open, update, wait).
+    check("mcp: tools/list", {"show", "screenshot", "close"} <= set(tools), str(tools))
     for rid, name in [(3, "table"), (4, "approve")]:
         result = responses.get(rid, {}).get("result", {})
         content = result.get("content", [])
@@ -141,7 +142,9 @@ def main():
         "checks": checks,
         "real_window": "checked by the user on their machine ([SCREEN])",
     }
-    path = os.path.join(ROOT, "results", f"{today}-gate-phase0-{system}.json")
+    # EKRAN_GATE_OUT: write elsewhere (scripts/check.sh reruns the gate as a
+    # regression check without replacing the recorded result).
+    path = os.environ.get("EKRAN_GATE_OUT") or os.path.join(ROOT, "results", f"{today}-gate-phase0-{system}.json")
     with open(path, "w") as f:
         json.dump(result, f, indent=2)
         f.write("\n")
