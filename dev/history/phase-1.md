@@ -70,3 +70,11 @@
 | [07-terminal-fallback](steps/phase-1/07-terminal-fallback.md) | done | e5f225b |
 | [08-release](steps/phase-1/08-release.md) | done | fd28adb |
 | [09-gate](steps/phase-1/09-gate.md) | done | (gate push, after 19bc191) |
+
+### 07-terminal-fallback — done (e5f225b)
+- What exists: ekran-egui `terminal` (`show_terminal(session, input, output, &TerminalOptions)`, `display_available()`, `detect_image_protocol`, `inline_image`); Session `tree`/`write`/`activate`; CLI `--terminal`, `terminal_io` (/dev/tty, else stdin+stderr), window-error fallback; MCP `NO_DISPLAY` tool error; scripts/terminal_test.py (pty, in CI window-linux)
+- Next step uses: `ekran show <file>` works with or without a display; release job can smoke-test with `--terminal`
+- Run: python3 scripts/terminal_test.py
+- Measured: tests 100; pty checks 9/9 (approve Enter/1/q/timeout, NO_COLOR, kitty image, window-fail fallback); Xvfb window tests 13/13; binary 16.45 MB (was 16.30)
+- Decision: D-027
+- Open: iTerm2/kitty image not seen in a real terminal (escape bytes tested only); Windows console path not run; Tabs/Modal shown flattened

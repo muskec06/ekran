@@ -1,0 +1,85 @@
+{
+  "name": "window-macos",
+  "date": "2026-12-07",
+  "machine": "Darwin 25.6.0 arm64, 5 CPUs, GitHub Actions macOS runner (VM, logged-in GUI session)",
+  "not_measured": [],
+  "passed": true,
+  "first_frame_ms": {
+    "median": 203.6,
+    "runs": 5,
+    "values": [
+      450.8,
+      231.0,
+      203.6,
+      167.9,
+      155.9
+    ]
+  },
+  "checks": [
+    {
+      "name": "window opens and paints a first frame",
+      "ok": true,
+      "detail": "5/5"
+    },
+    {
+      "name": "Enter activates the primary button (exit 0)",
+      "ok": true,
+      "detail": "0 {'action': 'approve', 'closed': False, 'context': {'database': 'billing (production)', 'migration': '2026_12_07_add_invoice_index'}, 'surface': 'approve-migration', 'timeout': False} "
+    },
+    {
+      "name": "table example: Enter -> rerun_failed",
+      "ok": true,
+      "detail": "{'action': 'rerun_failed', 'closed': False, 'context': {'count': 3}, 'surface': 'failing-tests', 'timeout': False}"
+    },
+    {
+      "name": "Escape closes (exit 2)",
+      "ok": true,
+      "detail": "2 {'action': None, 'closed': True, 'context': None, 'surface': 'approve-migration', 'timeout': False}"
+    },
+    {
+      "name": "timeout (exit 3)",
+      "ok": true,
+      "detail": "3 {'action': None, 'closed': False, 'context': None, 'surface': 'approve-migration', 'timeout': True}"
+    },
+    {
+      "name": "mcp: close ends a blocking show",
+      "ok": true,
+      "detail": "{'action': None, 'closed': True, 'context': None, 'surface': 'approve-migration', 'timeout': False} {'closed': True}"
+    },
+    {
+      "name": "mcp: show returns the user's action",
+      "ok": true,
+      "detail": "{'action': 'approve', 'closed': False, 'context': {'database': 'billing (production)', 'migration': '2026_12_07_add_invoice_index'}, 'surface': 'approve-migration', 'timeout': False}"
+    },
+    {
+      "name": "mcp live: open returns at once",
+      "ok": true,
+      "detail": "{'open': True, 'surface': 'deploy'}"
+    },
+    {
+      "name": "mcp live: every update applied",
+      "ok": true,
+      "detail": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "name": "mcp live: wait times out while the window stays open",
+      "ok": true,
+      "detail": "{'action': None, 'closed': False, 'context': None, 'surface': 'deploy', 'timeout': True}"
+    },
+    {
+      "name": "mcp live: wait returns the click; window stays open",
+      "ok": true,
+      "detail": "{'action': 'done', 'closed': False, 'context': {'service': 'billing-api'}, 'surface': 'deploy', 'timeout': False} open=True"
+    },
+    {
+      "name": "mcp live: close ends the window, wait reports closed",
+      "ok": true,
+      "detail": "{'action': None, 'closed': True, 'context': None, 'surface': 'deploy', 'timeout': False}"
+    },
+    {
+      "name": "cli --follow: streamed panel, Enter -> done",
+      "ok": true,
+      "detail": "0 {'action': 'done', 'closed': False, 'context': {'service': 'billing-api'}, 'surface': 'deploy', 'timeout': False} "
+    }
+  ]
+}
