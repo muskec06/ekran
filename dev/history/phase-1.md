@@ -47,3 +47,11 @@
 - Measured: tests 87; binary 16.30 MB (was 16.23); all dev components have snapshots (light, some dark); zero placeholders
 - Decision: no plotting crate (chart painted in ~150 lines, +75 KB)
 - Open: snapshots not looked at (image budget); Chart has no zoom/tooltips, Code/Diff/Log clip long lines
+
+### 06-express — done (7b1da0e)
+- What exists: ekran-core `express` (feature): `compile_express(&str)`, `to_express(&[Value])`; `dev_catalog_document()`; CLI `show --express`, `to-express`; MCP `format: "express"` (schema lists it only when built in); examples/*.express; scripts/express_size.py; check.sh also runs clippy/tests with the feature
+- Next step uses: `compile_express` for any text input path
+- Run: cargo run -p ekran --features express -- show examples/approve.express --express --screenshot /tmp/a.png
+- Measured: Express 36–50 % fewer chars than compact JSON (4 examples, total -45 %; no tokenizer); pixel-identical renders; binary +0.53 MB (16.83 MB)
+- Decision: D-026
+- Open: `--follow` does not take Express (JSON Lines only); upstream's token claim not reproduced
