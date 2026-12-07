@@ -20,7 +20,6 @@ Bulgu: pencere ana thread'de kalırken MCP isteklerini okuyucu thread'in karşı
 | Hazır örneklerden eksiksiz çizilen | 43/43 | 30/43 | hepsi |
 | Desteklenen bileşen sayısı | 18/18 | 15 | 18 |
 | İlk kare (Xvfb, yazılımsal GL, 4 CPU) | 77.8–135.1 ms (çalıştırmalar arası oynuyor) | 89.1 ms | ölçülecek |
-| Gerçek masaüstünde ilk kare | ölçülmedi | — | ölçülecek |
 | İkili boyutu (Linux, release) | 15.71 MB | 25.0 MB | ölçülecek |
 | Pencere testleri (Xvfb) | 13/13 | 7/7 | hepsi |
 
