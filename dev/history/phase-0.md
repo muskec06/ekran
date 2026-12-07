@@ -72,3 +72,11 @@ States: pending · partial · done · skipped · deferred
 - Measured: gallery 30/43 with zero placeholders; the other 13 lack only Image (and AudioPlayer once), out of Phase 0 scope.
 - Decision: D-018 (Modal trigger opens only; Esc closes Modal before window).
 - Open: modal-open snapshot checked numerically only (backdrop brightness), not by eye.
+
+### 07-gate — done (432ab2e)
+- What exists: examples/{table,approve}.json; scripts/gate_phase0.py (CI, 3 OS); scripts/measure.sh; binaries workflow; Phase 1 step files dev/steps/phase-1/01..09; final report dev/reports/2026-12-07-phase-0-final.md.
+- Next step uses: results/2026-12-07-measure-linux.json as the size baseline (25.0 MB / 18.3 MB stripped).
+- Run: `python3 scripts/gate_phase0.py`
+- Measured: gate 12/12 (CI 3 OS); user on Windows: CLI approve JSON correct; MCP table → rerun_failed {count:3}, approve → reject {migration}.
+- Decision: D-019 (gate passed). Phase 0 table moved to dev/history/phase-0.md.
+- Open: window first_frame_ms, focus and DPI on the user's machine not reported; macOS/Linux windows untested.

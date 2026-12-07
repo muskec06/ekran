@@ -4,11 +4,12 @@
 use crate::raster::{Canvas, Rasterizer};
 use crate::{draw, DrawOutput, Theme};
 use egui::{Pos2, RawInput, Rect, Vec2};
-use ekran_core::{A2uiRs, Node, Runtime, RuntimeError};
+use ekran_core::{A2uiRs, AssetPolicy, Node, Runtime, RuntimeError};
 use serde_json::Value;
+use std::sync::Arc;
 
 /// Options for [`render`].
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct HeadlessOptions {
     /// Width in points.
     pub width: f32,
@@ -16,6 +17,8 @@ pub struct HeadlessOptions {
     pub pixels_per_point: f32,
     /// Appearance.
     pub theme: Theme,
+    /// Where Image assets may load from (data URIs only by default).
+    pub assets: Arc<AssetPolicy>,
 }
 
 impl Default for HeadlessOptions {
@@ -24,6 +27,7 @@ impl Default for HeadlessOptions {
             width: 480.0,
             pixels_per_point: 1.0,
             theme: Theme::Light,
+            assets: Arc::default(),
         }
     }
 }
@@ -40,6 +44,7 @@ pub fn render(tree: &Node, options: &HeadlessOptions) -> (Canvas, DrawOutput) {
     let ctx = egui::Context::default();
     ctx.set_visuals(options.theme.visuals());
     ctx.set_pixels_per_point(options.pixels_per_point);
+    crate::set_asset_policy(&ctx, options.assets.clone());
     let mut raster = Rasterizer::new();
     let mut last = None;
     for pass in 0..PASSES {
@@ -116,6 +121,8 @@ pub struct Screenshot {
     pub height: usize,
     /// Components drawn as placeholders.
     pub placeholders: Vec<String>,
+    /// Assets that did not load: (URL, reason).
+    pub asset_errors: Vec<(String, String)>,
 }
 
 impl Screenshot {
@@ -127,6 +134,13 @@ impl Screenshot {
             "height": self.height,
             "placeholders": self.placeholders,
         });
+        if !self.asset_errors.is_empty() {
+            value["asset_errors"] = self
+                .asset_errors
+                .iter()
+                .map(|(url, error)| serde_json::json!({"url": url, "error": error}))
+                .collect();
+        }
         if let Some(path) = path {
             value["screenshot"] = path.into();
         }
@@ -149,6 +163,7 @@ pub fn screenshot(
         width: canvas.width,
         height: canvas.height,
         placeholders: drawn.placeholders,
+        asset_errors: drawn.asset_errors,
     })
 }
 
@@ -236,6 +251,7 @@ impl Harness {
         let ctx = egui::Context::default();
         ctx.set_visuals(options.theme.visuals());
         ctx.set_pixels_per_point(options.pixels_per_point);
+        crate::set_asset_policy(&ctx, options.assets.clone());
         Ok(Self {
             ctx,
             session: crate::Session::new(messages, None)?,

@@ -93,6 +93,8 @@ snapshot!(
     fixture("placeholder"),
     Theme::Light
 );
+snapshot!(media, "media", fixture("media"), Theme::Light);
+snapshot!(media_dark, "media-dark", fixture("media"), Theme::Dark);
 snapshot!(approval, "approval", fixture("approval"), Theme::Light);
 snapshot!(textfield, "textfield", fixture("textfield"), Theme::Light);
 snapshot!(checkbox, "checkbox", fixture("checkbox"), Theme::Light);
@@ -170,7 +172,26 @@ fn modal_open() {
 fn placeholders_are_reported() {
     let (_, out) = render_messages(&fixture("placeholder"), None, &HeadlessOptions::default())
         .expect("render");
-    assert_eq!(out.placeholders, vec!["Image".to_string(), String::new()]);
+    // Only the component that has not arrived; the network Image is drawn
+    // as a blocked box, not a placeholder.
+    assert_eq!(out.placeholders, vec![String::new()]);
+    assert_eq!(out.asset_errors.len(), 1);
+    assert!(out.asset_errors[0].1.contains("network access is off"));
+}
+
+/// Asset policy, headless: data URIs load, network and files are blocked
+/// by default.
+#[test]
+fn media_asset_policy() {
+    let (_, out) =
+        render_messages(&fixture("media"), None, &HeadlessOptions::default()).expect("render");
+    assert!(out.placeholders.is_empty());
+    let urls: Vec<&str> = out.asset_errors.iter().map(|(u, _)| u.as_str()).collect();
+    assert_eq!(urls, ["https://example.com/logo.png", "/etc/hostname"]);
+    assert!(out.asset_errors[0].1.starts_with("blocked: network"));
+    assert!(out.asset_errors[1]
+        .1
+        .starts_with("blocked: local files are off"));
 }
 
 /// Every vendored basic example renders; prints how many need no placeholder.
@@ -199,5 +220,27 @@ fn gallery() {
     eprintln!(
         "gallery: {clean}/{} render with zero placeholders",
         names.len()
+    );
+}
+
+/// The decoded image reaches the pixels: the fixture's PNG is half blue
+/// (40, 90, 200), half orange (240, 140, 30).
+#[test]
+fn media_pixels_come_from_the_image() {
+    let (canvas, _) =
+        render_messages(&fixture("media"), None, &HeadlessOptions::default()).expect("render");
+    let near = |p: &[u8], c: [u8; 3]| (0..3).all(|i| p[i].abs_diff(c[i]) <= 8);
+    let rgba = canvas.to_rgba8();
+    let count = |c: [u8; 3]| rgba.chunks(4).filter(|p| near(p, c)).count();
+    // 4 fit boxes of 120x90, half of each roughly per colour, plus poster.
+    assert!(
+        count([40, 90, 200]) > 10_000,
+        "blue {}",
+        count([40, 90, 200])
+    );
+    assert!(
+        count([240, 140, 30]) > 10_000,
+        "orange {}",
+        count([240, 140, 30])
     );
 }

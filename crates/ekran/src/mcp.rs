@@ -6,7 +6,7 @@
 //! reader thread parses stdin and answers `close` at once, which lets an
 //! agent close a window that is still blocking a `show` call.
 
-use crate::base64;
+use ekran_core::{base64, AssetPolicy};
 use ekran_egui::{
     parse_payload, screenshot, show_window, HeadlessOptions, Session, Theme, WindowOptions,
 };
@@ -25,7 +25,9 @@ const INSTRUCTIONS: &str = "Ekran shows A2UI v1.0 user interfaces in a native wi
 user's screen. Use `show` when you need the user to see something structured (a table, a \
 summary card) or to decide (approve/reject, pick an option): it blocks until they click a \
 button or close the window and returns the action and its context. Use `screenshot` to check \
-how a payload renders without bothering the user. Use `close` to dismiss a window you opened.";
+how a payload renders without bothering the user. Use `close` to dismiss a window you opened. \
+Images load from data: URIs, or from files inside the directories the user allowed with \
+--allow-dir; network URLs are never fetched.";
 
 /// Shared between the reader thread and the main thread.
 struct Shared {
@@ -33,6 +35,7 @@ struct Shared {
     window_open: AtomicBool,
     close: Arc<AtomicBool>,
     version: OnceLock<String>,
+    assets: Arc<AssetPolicy>,
 }
 
 impl Shared {
@@ -50,12 +53,13 @@ impl Shared {
 }
 
 /// Runs the server until stdin closes.
-pub fn serve() {
+pub fn serve(assets: Arc<AssetPolicy>) {
     let shared = Arc::new(Shared {
         out: Mutex::new(std::io::stdout()),
         window_open: AtomicBool::new(false),
         close: Arc::new(AtomicBool::new(false)),
         version: OnceLock::new(),
+        assets,
     });
     let (tx, rx) = mpsc::channel::<Value>();
     let reader = Arc::clone(&shared);
@@ -247,6 +251,7 @@ fn tool_show(shared: &Shared, args: &Value) -> Value {
     }
     shared.close.store(false, Ordering::SeqCst);
     options.close = Some(Arc::clone(&shared.close));
+    options.assets = Arc::clone(&shared.assets);
     shared.window_open.store(true, Ordering::SeqCst);
     let result = show_window(session, &options);
     shared.window_open.store(false, Ordering::SeqCst);
@@ -273,6 +278,7 @@ fn tool_screenshot(shared: &Shared, args: &Value) -> Value {
         width,
         pixels_per_point: 2.0,
         theme,
+        assets: Arc::clone(&shared.assets),
     };
     match screenshot(&messages, args["surface"].as_str(), &options) {
         Ok(shot) => tool_ok(

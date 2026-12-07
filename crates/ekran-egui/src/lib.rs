@@ -9,12 +9,14 @@ mod draw;
 pub mod headless;
 mod icons;
 mod inputs;
+mod media;
 pub mod raster;
 mod session;
 mod window;
 
 pub use draw::{draw, Activation, DrawOutput};
 pub use headless::{render, render_messages, screenshot, Harness, HeadlessOptions, Screenshot};
+pub use media::set_asset_policy;
 pub use session::{parse_payload, Outcome, Session};
 pub use window::{mark_process_start, show_window, WindowOptions};
 

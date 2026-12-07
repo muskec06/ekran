@@ -6,10 +6,13 @@
 //! crate with the A2UI v1.0 basic catalog.
 
 mod a2ui_rs;
+pub mod assets;
+pub mod base64;
 mod runtime;
 mod time;
 
 pub use a2ui_rs::{coerce_bool, A2uiRs};
+pub use assets::{AssetError, AssetPolicy};
 pub use runtime::{CheckFailure, Node, Runtime, RuntimeError};
 
 /// Crate version, as set in the workspace manifest.

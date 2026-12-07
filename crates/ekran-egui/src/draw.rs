@@ -33,6 +33,8 @@ pub struct DrawOutput {
     /// Types of the components drawn as placeholders (unsupported or not
     /// yet arrived; the latter as an empty string), one entry per node.
     pub placeholders: Vec<String>,
+    /// Assets that did not load: (URL, shortened; reason).
+    pub asset_errors: Vec<(String, String)>,
 }
 
 /// Draws `node` and its children into `ui`.
@@ -76,6 +78,9 @@ fn draw_node(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             "ChoicePicker" => crate::inputs::choice_picker(ui, node, out),
             "Slider" => crate::inputs::slider(ui, node, out),
             "DateTimeInput" => crate::inputs::date_time(ui, node, out),
+            "Image" => crate::media::image(ui, node, out),
+            "Video" => crate::media::video(ui, node, out),
+            "AudioPlayer" => crate::media::audio(ui, node),
             other => placeholder(ui, other, out),
         }
     });
@@ -364,6 +369,7 @@ fn merge(out: &mut DrawOutput, inner: DrawOutput) {
     out.hits.extend(inner.hits);
     out.writes.extend(inner.writes);
     out.placeholders.extend(inner.placeholders);
+    out.asset_errors.extend(inner.asset_errors);
     if out.default_button.is_none() {
         out.default_button = inner.default_button;
     }

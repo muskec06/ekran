@@ -5,13 +5,28 @@ Ekran runs as an MCP server over stdio (`ekran mcp`). It offers three tools:
 | Tool | Use it to | Returns |
 | --- | --- | --- |
 | `show` | show a UI in a native window and wait for the user's click | `{surface, action, context, closed, timeout}` |
-| `screenshot` | render a UI to a PNG without opening a window | a PNG image plus `{surface, width, height, placeholders}` |
+| `screenshot` | render a UI to a PNG without opening a window | a PNG image plus `{surface, width, height, placeholders}` and, when an image did not load, `asset_errors` |
 | `close` | close the window a running `show` opened | `{closed}` |
 
 Payloads are A2UI v1.0 messages (`createSurface`, `updateComponents`,
-`updateDataModel`) with the basic catalog. Only the layout components, Text,
-Button, Divider and Icon are drawn so far; others appear as labelled
-placeholders (`screenshot` lists them).
+`updateDataModel`) with the basic catalog. Every basic-catalog component is
+drawn; Video and AudioPlayer show a poster or label box with the URL (no
+playback). A component that has not arrived yet appears as a placeholder
+(`screenshot` lists them).
+
+### Images
+
+A payload is untrusted, so images load only from:
+
+- `data:` URIs (base64 PNG or JPEG) — always;
+- local files inside a directory the person allowed when starting the server:
+  `ekran mcp --allow-dir ~/project/assets` (repeatable; relative URLs resolve
+  inside it, and paths that leave it, also through symlinks, are blocked);
+- never from the network.
+
+A blocked or broken image is drawn as a box with its description and the
+reason, and `screenshot` reports it in `asset_errors`. The CLI takes the same
+`--allow-dir` option.
 
 ## Install
 

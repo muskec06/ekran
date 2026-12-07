@@ -1,0 +1,135 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "media",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "media",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "fits",
+      "variants",
+      "blocked",
+      "video",
+      "audio"
+     ]
+    },
+    {
+     "id": "fits",
+     "component": "Row",
+     "children": [
+      "f_fill",
+      "f_contain",
+      "f_cover",
+      "f_none"
+     ]
+    },
+    {
+     "id": "f_fill",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "fill",
+     "variant": "smallFeature",
+     "description": "fill"
+    },
+    {
+     "id": "f_contain",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "contain",
+     "variant": "smallFeature",
+     "description": "contain"
+    },
+    {
+     "id": "f_cover",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "cover",
+     "variant": "smallFeature",
+     "description": "cover"
+    },
+    {
+     "id": "f_none",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "none",
+     "variant": "smallFeature",
+     "description": "none"
+    },
+    {
+     "id": "variants",
+     "component": "Row",
+     "children": [
+      "v_icon",
+      "v_avatar",
+      "v_header"
+     ],
+     "align": "center"
+    },
+    {
+     "id": "v_icon",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "cover",
+     "variant": "icon",
+     "description": "icon"
+    },
+    {
+     "id": "v_avatar",
+     "component": "Image",
+     "url": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII=",
+     "fit": "cover",
+     "variant": "avatar",
+     "description": "avatar"
+    },
+    {
+     "id": "v_header",
+     "component": "Text",
+     "text": "icon and avatar"
+    },
+    {
+     "id": "blocked",
+     "component": "Row",
+     "children": [
+      "b_net",
+      "b_file"
+     ]
+    },
+    {
+     "id": "b_net",
+     "component": "Image",
+     "url": "https://example.com/logo.png",
+     "description": "Company logo",
+     "variant": "smallFeature"
+    },
+    {
+     "id": "b_file",
+     "component": "Image",
+     "url": "/etc/hostname",
+     "description": "Local file",
+     "variant": "smallFeature"
+    },
+    {
+     "id": "video",
+     "component": "Video",
+     "url": "https://example.com/demo.mp4",
+     "posterUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAQCAYAAAB3AH1ZAAAAaElEQVR42sXRywkAIAxEQSvxbE3WZGGWYweKYMCDSNx8XHjXMJDQ11KuUK1EUWEe2fcFQCEQVQACMQG8QEwBHIgL4AZxBZwgXwCaEBGAXiCBqAAoBKIKQCAmgBeIKYADcQHcIK6AE2QAw8Eq+eMMuScAAAAASUVORK5CYII="
+    },
+    {
+     "id": "audio",
+     "component": "AudioPlayer",
+     "url": "https://example.com/talk.mp3",
+     "description": "Release notes, read aloud"
+    }
+   ]
+  }
+ }
+]

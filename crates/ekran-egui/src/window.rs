@@ -28,6 +28,8 @@ pub struct WindowOptions {
     /// Set from another thread to close the window (MCP `close`); the
     /// window checks it at least every 100 ms.
     pub close: Option<Arc<AtomicBool>>,
+    /// Where Image assets may load from (data URIs only by default).
+    pub assets: Arc<ekran_core::AssetPolicy>,
 }
 
 impl Default for WindowOptions {
@@ -37,6 +39,7 @@ impl Default for WindowOptions {
             size: [520.0, 640.0],
             timeout: None,
             close: None,
+            assets: Arc::default(),
         }
     }
 }
@@ -62,6 +65,7 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
     let mut frames = 0u32;
     let sink = Rc::clone(&result);
     let options_title = options.title.clone();
+    let assets = options.assets.clone();
     // winit panics (instead of failing) when a system library such as
     // libxkbcommon-x11 is missing; report that as an error.
     let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
@@ -69,6 +73,7 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
             let ctx = ui.ctx().clone();
             if first {
                 first = false;
+                crate::set_asset_policy(&ctx, assets.clone());
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
             let mut done = None;

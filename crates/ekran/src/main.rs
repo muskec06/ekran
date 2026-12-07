@@ -2,20 +2,21 @@
 //! stderr. Exit codes: 0 action (or screenshot written), 1 error, 2 closed
 //! without an action, 3 timeout.
 
-mod base64;
 mod mcp;
 
+use ekran_core::AssetPolicy;
 use ekran_egui::{
     parse_payload, screenshot, show_window, HeadlessOptions, Session, Theme, WindowOptions,
 };
 use serde_json::{json, Value};
 use std::io::Read;
 use std::process::ExitCode;
+use std::sync::Arc;
 use std::time::Duration;
 
 const USAGE: &str = "\
 usage: ekran show <file.json|-> [options]
-       ekran mcp          (MCP server on stdin/stdout)
+       ekran mcp [--allow-dir <dir>]...   (MCP server on stdin/stdout)
        ekran --version
 
 Shows A2UI v1.0 messages in a native window and prints what the user did
@@ -29,6 +30,8 @@ options:
                           with --screenshot, W is the image width in points
   --theme <light|dark>    theme for --screenshot (default: light)
   --surface <id>          surface to show (default: the first one created)
+  --allow-dir <dir>       Image files may load from inside <dir> (repeatable);
+                          data: URIs always load, network URLs never do
 
 exit codes: 0 action or screenshot, 1 error, 2 closed, 3 timeout";
 
@@ -41,6 +44,7 @@ struct ShowArgs {
     size: Option<[f32; 2]>,
     theme: Theme,
     surface: Option<String>,
+    assets: AssetPolicy,
 }
 
 struct Failure {
@@ -96,6 +100,11 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
                 }
             }
             "--surface" => out.surface = Some(value(arg)?),
+            "--allow-dir" => {
+                out.assets = std::mem::take(&mut out.assets)
+                    .allow_dir(value(arg)?)
+                    .map_err(|e| fail("USAGE", e))?;
+            }
             flag if flag.starts_with("--") => {
                 return Err(fail("USAGE", format!("unknown option {flag}")))
             }
@@ -105,6 +114,25 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
     }
     out.input = input.ok_or_else(|| fail("USAGE", "missing input file (or - for stdin)"))?;
     Ok(out)
+}
+
+/// `ekran mcp` options: the asset policy is a server setting, chosen by
+/// whoever configures the server, never by a payload.
+fn parse_mcp(args: &[String]) -> Result<AssetPolicy, Failure> {
+    let mut assets = AssetPolicy::new();
+    let mut it = args.iter();
+    while let Some(arg) = it.next() {
+        match arg.as_str() {
+            "--allow-dir" => {
+                let dir = it
+                    .next()
+                    .ok_or_else(|| fail("USAGE", "--allow-dir needs a value"))?;
+                assets = assets.allow_dir(dir).map_err(|e| fail("USAGE", e))?;
+            }
+            other => return Err(fail("USAGE", format!("unexpected argument {other:?}"))),
+        }
+    }
+    Ok(assets)
 }
 
 fn read_input(path: &str) -> Result<String, Failure> {
@@ -135,6 +163,7 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
             width: args.size.map_or(480.0, |s| s[0]),
             pixels_per_point: 2.0,
             theme: args.theme,
+            assets: Arc::new(args.assets.clone()),
         };
         let shot =
             screenshot(&messages, args.surface.as_deref(), &options).map_err(runtime_failure)?;
@@ -150,6 +179,7 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
         options.size = size;
     }
     options.timeout = args.timeout.map(Duration::from_secs_f64);
+    options.assets = Arc::new(args.assets.clone());
     let outcome = show_window(session, &options).map_err(|e| fail("WINDOW_ERROR", e))?;
     Ok((outcome.to_json(), outcome.exit_code() as u8))
 }
@@ -167,10 +197,13 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Some("show") => parse_show(&args[1..]).and_then(|a| show(&a)),
-        Some("mcp") if args.len() == 1 => {
-            mcp::serve();
-            return ExitCode::SUCCESS;
-        }
+        Some("mcp") => match parse_mcp(&args[1..]) {
+            Ok(assets) => {
+                mcp::serve(Arc::new(assets));
+                return ExitCode::SUCCESS;
+            }
+            Err(failure) => Err(failure),
+        },
         Some(other) => Err(fail("USAGE", format!("unknown command {other:?}"))),
         None => Err(fail("USAGE", "missing command")),
     };
