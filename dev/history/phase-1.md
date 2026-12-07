@@ -31,3 +31,11 @@
 - Measured: tests 77 (live stream round trip, snapshots progress-running/-done); binary 15.71 MB; Xvfb window tests 13/13 incl. MCP open→update×13→wait→Enter→close and CLI --follow
 - Decision: D-024
 - Open: update latency up to 100 ms (poll); `wait` without timeout blocks until a click or close
+
+### 04-dev-catalog-a — done (a234dcc)
+- What exists: catalogs/dev/v1/catalog.json; ekran-core `DEV_CATALOG_ID`, `dev_catalog()` (derive from basic + function binding); ekran-egui `dev` (Table, Code, Progress), `fonts` (`install_fonts`, bold family); docs/catalog-dev.md; examples/test-results.json
+- Next step uses: add components to catalogs/dev/v1/catalog.json + a match arm in draw.rs → `crate::dev::*`; `fonts::bold()` for emphasis
+- Run: cargo test -p ekran-egui --test dev_catalog
+- Measured: tests 83; binary 16.23 MB (was 15.71; font 414 KB); dev fixtures and example render with zero placeholders; Xvfb window tests 13/13
+- Decision: D-025
+- Open: snapshots not looked at (image budget); headings in 11 older snapshots changed to the bold face; long Code lines clip

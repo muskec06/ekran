@@ -7,7 +7,15 @@ use std::process::{Command, Stdio};
 
 /// Sends `requests` to `ekran mcp`, closes stdin, returns responses by id.
 fn session(requests: &[Value]) -> HashMap<i64, Value> {
-    let mut child = Command::new(env!("CARGO_BIN_EXE_ekran"))
+    session_with(requests, &[])
+}
+
+fn session_with(requests: &[Value], remove_env: &[&str]) -> HashMap<i64, Value> {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_ekran"));
+    remove_env.iter().for_each(|v| {
+        command.env_remove(v);
+    });
+    let mut child = command
         .arg("mcp")
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
@@ -172,4 +180,23 @@ fn open_with_bad_payload_is_tool_error() {
     requests.push(call(2, "open", json!({"messages": [{"version": "1.0"}]})));
     let r = session(&requests);
     assert_eq!(r[&2]["result"]["isError"], true, "{}", r[&2]);
+}
+
+/// Without a display, `show` and `open` say so and point to `screenshot`.
+#[cfg(target_os = "linux")]
+#[test]
+fn show_and_open_without_display_are_clear_errors() {
+    // One call per server: calls sent together would find the slot busy.
+    for tool in ["show", "open"] {
+        let mut requests = init();
+        requests.push(call(2, tool, json!({"messages": approval()})));
+        let r = session_with(&requests, &["DISPLAY", "WAYLAND_DISPLAY"]);
+        let result = &r[&2]["result"];
+        assert_eq!(result["isError"], true, "{result}");
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert!(
+            text.starts_with("no display") && text.contains("screenshot"),
+            "{text}"
+        );
+    }
 }

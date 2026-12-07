@@ -14,6 +14,7 @@ mod inputs;
 mod media;
 pub mod raster;
 mod session;
+pub mod terminal;
 mod textblocks;
 mod tree_chart;
 mod window;
@@ -23,6 +24,7 @@ pub use fonts::install as install_fonts;
 pub use headless::{render, render_messages, screenshot, Harness, HeadlessOptions, Screenshot};
 pub use media::set_asset_policy;
 pub use session::{parse_payload, Outcome, Session};
+pub use terminal::{display_available, show_terminal, TerminalOptions};
 pub use window::{
     mark_process_start, show_window, show_window_live, Live, LiveUpdate, WindowOptions,
 };

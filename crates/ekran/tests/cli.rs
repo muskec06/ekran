@@ -173,3 +173,55 @@ fn express_needs_the_feature() {
         .unwrap()
         .contains("express"));
 }
+
+/// `ekran show` with no display asks in the terminal. `setsid` drops the
+/// controlling terminal, so the answers come from stdin and the prompts go
+/// to stderr; stdout keeps the one JSON line.
+#[cfg(target_os = "linux")]
+#[test]
+fn no_display_falls_back_to_the_terminal() {
+    use std::io::Write;
+    let run = |extra: &[&str], answers: &str| {
+        let mut child = Command::new("setsid")
+            .arg(env!("CARGO_BIN_EXE_ekran"))
+            .arg("show")
+            .arg(fixture("approval"))
+            .args(extra)
+            .env_remove("DISPLAY")
+            .env_remove("WAYLAND_DISPLAY")
+            .stdin(std::process::Stdio::piped())
+            .stdout(std::process::Stdio::piped())
+            .stderr(std::process::Stdio::piped())
+            .spawn()
+            .expect("run setsid ekran");
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(answers.as_bytes())
+            .unwrap();
+        child.wait_with_output().unwrap()
+    };
+    let out = run(&[], "\n");
+    let stderr = String::from_utf8_lossy(&out.stderr);
+    assert!(stderr.contains("Choose"), "{stderr}");
+    assert_eq!(out.status.code(), Some(0), "{stderr}");
+    assert!(stdout_json(&out)["action"].is_string());
+    let out = run(&["--terminal"], "q\n");
+    assert_eq!(out.status.code(), Some(2));
+    assert_eq!(stdout_json(&out)["closed"], true);
+}
+
+#[test]
+fn terminal_flag_conflicts() {
+    let out = ekran(&["show", "-", "--follow", "--terminal"]);
+    assert_eq!(out.status.code(), Some(1));
+    let out = ekran(&[
+        "show",
+        &fixture("approval"),
+        "--terminal",
+        "--screenshot",
+        "x.png",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+}

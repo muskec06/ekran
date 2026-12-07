@@ -114,6 +114,41 @@ impl Session {
         Ok(Self { runtime, surface })
     }
 
+    /// The resolved component tree of the surface shown.
+    pub fn tree(&self) -> Result<ekran_core::Node, RuntimeError> {
+        self.runtime.tree(&self.surface)
+    }
+
+    /// Writes user input to absolute data-model `path` (two-way binding).
+    pub fn write(&mut self, path: &str, value: Value) -> Result<(), RuntimeError> {
+        self.runtime.write(&self.surface, "/", path, value)
+    }
+
+    /// Dispatches the action of an activated component; `None` when it has
+    /// no event action (logged to stderr).
+    pub fn activate(&mut self, activation: &crate::Activation) -> Option<Outcome> {
+        match self
+            .runtime
+            .dispatch(&self.surface, &activation.component_id, &activation.scope)
+        {
+            Ok(message) => Some(Outcome {
+                surface: self.surface.clone(),
+                action: message["action"]["name"].as_str().map(str::to_owned),
+                context: message["action"]["context"].clone(),
+                message: Some(message),
+                closed: false,
+                timeout: false,
+            }),
+            Err(error) => {
+                eprintln!(
+                    "ekran: action of {:?} ignored: {error}",
+                    activation.component_id
+                );
+                None
+            }
+        }
+    }
+
     /// Applies more messages (live updates) to the session's runtime.
     pub fn apply(&mut self, messages: &[Value]) -> Result<(), RuntimeError> {
         self.runtime.apply_all(messages)
@@ -151,25 +186,11 @@ impl Session {
                 drawn.activations.push(default);
             }
         }
-        let outcome = drawn.activations.iter().find_map(|a| {
-            match self
-                .runtime
-                .dispatch(&self.surface, &a.component_id, &a.scope)
-            {
-                Ok(message) => Some(Outcome {
-                    surface: self.surface.clone(),
-                    action: message["action"]["name"].as_str().map(str::to_owned),
-                    context: message["action"]["context"].clone(),
-                    message: Some(message),
-                    closed: false,
-                    timeout: false,
-                }),
-                Err(error) => {
-                    eprintln!("ekran: action of {:?} ignored: {error}", a.component_id);
-                    None
-                }
-            }
-        });
+        let outcome = drawn
+            .activations
+            .clone()
+            .iter()
+            .find_map(|a| self.activate(a));
         (drawn, outcome)
     }
 }

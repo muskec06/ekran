@@ -108,3 +108,26 @@ applied as it arrives; the first lines must create the surface and its root):
 ```bash
 python3 examples/progress-stream.py | ekran show - --follow
 ```
+
+## Without a display
+
+Over SSH or in a container there is no window. `ekran show` then asks in the
+terminal instead: it prints the surface as text, asks for each input in
+order (Enter keeps the current value), and offers the buttons as a numbered
+menu (Enter picks the primary one, `q` closes). The JSON result on stdout is
+the same as from a window. `--terminal` forces this mode even where a window
+could open; if a window fails to open, Ekran falls back to it by itself.
+
+```bash
+ekran show examples/approve.json --terminal
+```
+
+The questions go to the controlling terminal (`/dev/tty`), so stdout stays
+free for the result. A payload read from stdin (`show -`) needs that
+terminal; without one, Ekran stops with `NO_DISPLAY`. In kitty, WezTerm or
+iTerm2 the rendered surface is also shown inline as an image. `NO_COLOR`
+turns off styling.
+
+The MCP server cannot ask in the terminal: its stdin and stdout carry the
+protocol. Without a display, `show` and `open` return a tool error that says
+so; `screenshot` still works.

@@ -50,6 +50,8 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y xvfb xdotool libxkbcommon-x11-0 libgl1-mesa-dri libegl1 libxcursor1 libxrandr2 libxi6
       - name: window tests
         run: xvfb-run -a -s "-screen 0 1280x800x24" python3 scripts/window_test.py
+      - name: terminal fallback (pty, no display)
+        run: python3 scripts/terminal_test.py target/release/ekran
       - name: upload result
         if: always()
         uses: actions/upload-artifact@v4

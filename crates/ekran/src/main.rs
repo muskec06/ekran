@@ -6,11 +6,11 @@ mod mcp;
 
 use ekran_core::AssetPolicy;
 use ekran_egui::{
-    parse_payload, screenshot, show_window, show_window_live, HeadlessOptions, Live, LiveUpdate,
-    Session, Theme, WindowOptions,
+    parse_payload, screenshot, show_terminal, show_window, show_window_live, HeadlessOptions, Live,
+    LiveUpdate, Session, TerminalOptions, Theme, WindowOptions,
 };
 use serde_json::{json, Value};
-use std::io::{BufRead, Read};
+use std::io::{BufRead, BufReader, IsTerminal, Read, Write};
 use std::process::ExitCode;
 use std::sync::{mpsc, Arc};
 use std::time::Duration;
@@ -37,6 +37,8 @@ options:
                           `express` build feature)
   --follow                with -: read JSON Lines from stdin and apply each
                           message as it arrives (live updates)
+  --terminal              ask in the terminal instead of a window (also used
+                          when no display is found)
   --allow-dir <dir>       Image files may load from inside <dir> (repeatable);
                           data: URIs always load, network URLs never do
 
@@ -54,6 +56,7 @@ struct ShowArgs {
     assets: AssetPolicy,
     follow: bool,
     express: bool,
+    terminal: bool,
 }
 
 struct Failure {
@@ -111,6 +114,7 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
             "--surface" => out.surface = Some(value(arg)?),
             "--follow" => out.follow = true,
             "--express" => out.express = true,
+            "--terminal" => out.terminal = true,
             "--allow-dir" => {
                 out.assets = std::mem::take(&mut out.assets)
                     .allow_dir(value(arg)?)
@@ -132,6 +136,12 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
     }
     if out.follow && (out.input != "-" || out.screenshot.is_some()) {
         return Err(fail("USAGE", "--follow reads stdin (-) and opens a window"));
+    }
+    if out.terminal && (out.follow || out.screenshot.is_some()) {
+        return Err(fail(
+            "USAGE",
+            "--terminal does not take --follow or --screenshot",
+        ));
     }
     Ok(out)
 }
@@ -271,6 +281,12 @@ fn to_express(args: &[String]) -> Result<(Value, u8), Failure> {
 /// Runs `show`; returns the JSON result and the exit code.
 fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
     if args.follow {
+        if !ekran_egui::display_available() {
+            return Err(fail(
+                "NO_DISPLAY",
+                "no display found; --follow needs a window",
+            ));
+        }
         return follow(args, &window_options(args));
     }
     let text = read_input(&args.input)?;
@@ -292,8 +308,69 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
         return Ok((shot.summary(Some(path)), 0));
     }
     let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
-    let outcome =
-        show_window(session, &window_options(args)).map_err(|e| fail("WINDOW_ERROR", e))?;
+    if args.terminal || !ekran_egui::display_available() {
+        return terminal(session, args);
+    }
+    let outcome = match show_window(session, &window_options(args)) {
+        Ok(outcome) => outcome,
+        Err(e) if terminal_io(&args.input).is_some() => {
+            eprintln!("ekran: no window ({e}); asking in the terminal");
+            let session =
+                Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
+            return terminal(session, args);
+        }
+        Err(e) => return Err(fail("WINDOW_ERROR", e)),
+    };
+    Ok((outcome.to_json(), outcome.exit_code() as u8))
+}
+
+type TerminalIo = (Box<dyn BufRead + Send>, Box<dyn Write>, bool);
+
+/// Where the terminal fallback talks: the controlling terminal, or else
+/// stdin (when the payload did not come from it) and stderr. stdout stays
+/// for the JSON result. The flag says whether output is a terminal.
+fn terminal_io(input: &str) -> Option<TerminalIo> {
+    #[cfg(unix)]
+    let tty = ("/dev/tty", "/dev/tty");
+    #[cfg(windows)]
+    let tty = ("CONIN$", "CONOUT$");
+    #[cfg(any(unix, windows))]
+    {
+        let read = std::fs::File::open(tty.0);
+        let write = std::fs::OpenOptions::new().write(true).open(tty.1);
+        if let (Ok(read), Ok(write)) = (read, write) {
+            return Some((Box::new(BufReader::new(read)), Box::new(write), true));
+        }
+    }
+    if input == "-" {
+        return None;
+    }
+    let tty = std::io::stderr().is_terminal();
+    Some((
+        Box::new(BufReader::new(std::io::stdin())),
+        Box::new(std::io::stderr()),
+        tty,
+    ))
+}
+
+/// Shows `session` in the terminal (D-027).
+fn terminal(session: Session, args: &ShowArgs) -> Result<(Value, u8), Failure> {
+    let Some((input, mut output, tty)) = terminal_io(&args.input) else {
+        return Err(fail(
+            "NO_DISPLAY",
+            "no display and no terminal to ask in (the payload came on stdin); \
+             pass a file, or use --screenshot",
+        ));
+    };
+    let options = TerminalOptions {
+        color: tty && std::env::var_os("NO_COLOR").is_none(),
+        image: tty
+            .then(ekran_egui::terminal::detect_image_protocol)
+            .flatten(),
+        timeout: args.timeout.map(Duration::from_secs_f64),
+    };
+    let outcome = show_terminal(session, input, &mut output, &options)
+        .map_err(|e| fail("TERMINAL_ERROR", e))?;
     Ok((outcome.to_json(), outcome.exit_code() as u8))
 }
 

@@ -1,17 +1,17 @@
 {
   "name": "window-linux-xvfb",
   "date": "2026-12-07",
-  "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs, Xvfb + Mesa software OpenGL, no window manager",
+  "machine": "Linux 6.18.44-fc-v1300 x86_64, 4 CPUs, Xvfb + Mesa software OpenGL, no window manager",
   "passed": true,
   "first_frame_ms": {
-    "median": 135.1,
+    "median": 134.8,
     "runs": 5,
     "values": [
-      594.4,
-      136.7,
-      119.5,
-      135.1,
-      114.7
+      680.1,
+      131.1,
+      140.0,
+      108.1,
+      134.8
     ]
   },
   "checks": [

@@ -392,6 +392,12 @@ fn format_schema(properties: &mut Value) {
     }
 }
 
+/// `show`/`open` where no window can open. stdin/stdout carry the protocol,
+/// so the CLI's terminal fallback is not possible here (D-027).
+const NO_DISPLAY: &str = "no display: Ekran cannot open a window here (no DISPLAY or \
+WAYLAND_DISPLAY). Use the `screenshot` tool to render the surface to a PNG, or run \
+`ekran show <file> --terminal` in a terminal to ask the user there.";
+
 fn tool_show(shared: &Shared, args: &Value) -> Value {
     let messages = match messages(args) {
         Ok(m) => m,
@@ -401,6 +407,9 @@ fn tool_show(shared: &Shared, args: &Value) -> Value {
         Ok(s) => s,
         Err(e) => return tool_error(&format!("invalid payload: {e}")),
     };
+    if !ekran_egui::display_available() {
+        return tool_error(NO_DISPLAY);
+    }
     let mut options = WindowOptions::default();
     if let Some(title) = args["title"].as_str() {
         options.title = title.to_owned();
@@ -425,10 +434,17 @@ fn tool_open(shared: &Shared, request: &Value, live: Live) {
     let id = request["id"].clone();
     let args = &request["params"]["arguments"];
     let session = match messages(args).and_then(|m| {
-        Session::new(&m, args["surface"].as_str()).map_err(|e| format!("invalid payload: {e}"))
+        let session = Session::new(&m, args["surface"].as_str())
+            .map_err(|e| format!("invalid payload: {e}"))?;
+        if !ekran_egui::display_available() {
+            return Err(NO_DISPLAY.to_owned());
+        }
+        Ok(session)
     }) {
         Ok(s) => s,
         Err(e) => {
+            // Free the slot before answering, so the next call is not busy.
+            shared.window_open.store(false, Ordering::SeqCst);
             shared.send(&reply(id, tool_error(&e)));
             return;
         }
