@@ -1,0 +1,59 @@
+{
+  "gate": "phase-1",
+  "date": "2026-12-07",
+  "machine": "Linux 6.18.44-fc-v1300 x86_64, python 3.13.18",
+  "passed": true,
+  "checks": [
+    {
+      "name": "build",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "gallery: 43/43 basic examples, zero placeholders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "examples + fixtures: 29/29, zero placeholders",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "components: 25/25 (18 basic + 7 dev) rendered",
+      "ok": true,
+      "detail": "missing []"
+    },
+    {
+      "name": "live updates: stream round trip (headless harness)",
+      "ok": true,
+      "detail": "\nrunning 3 tests\n...\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s\n\n"
+    },
+    {
+      "name": "terminal fallback: in-memory round trips",
+      "ok": true,
+      "detail": "\nrunning 6 tests\n......\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.17s\n\n"
+    },
+    {
+      "name": "terminal fallback: pty round trips",
+      "ok": true,
+      "detail": "ok   no display: Enter approves\nok   prompts on the terminal, not stdout\nok   ANSI styling on a terminal\nok   --terminal: 1 rejects\nok   q closes\nok   timeout\nok   NO_COLOR: no ANSI\nok   kitty: inline image\nok   window fails: falls back\n9/9 terminal checks passed\n"
+    },
+    {
+      "name": "express: to-express round trip, pixel-identical renders",
+      "ok": true,
+      "detail": "\nrunning 3 tests\n...\ntest result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.60s\n\n"
+    },
+    {
+      "name": "install: release built, published, installed on 4 runners (recorded run)",
+      "ok": true,
+      "detail": "results/2026-12-07-release-rc1.json"
+    },
+    {
+      "name": "install: install.sh and install.ps1 present",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "user_check": "install + progress and dev examples from Claude Code: [SCREEN], reported by the user"
+}

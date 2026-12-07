@@ -71,7 +71,11 @@ def main():
             failures.append(name)
             print("     " + detail[-600:].replace("\n", "\n     "))
 
-    stdout, screen, _ = run(["show", APPROVE], [("Choose", "\r")])
+    # Display detection (no DISPLAY → terminal) applies to Linux/BSD only;
+    # elsewhere a window can always open, so these runs use --terminal.
+    linux = sys.platform.startswith("linux")
+    auto = [] if linux else ["--terminal"]
+    stdout, screen, _ = run(["show", APPROVE, *auto], [("Choose", "\r")])
     result = json.loads(stdout or "{}")
     check("no display: Enter approves", result.get("action") == "approve", screen + stdout)
     check("prompts on the terminal, not stdout", "Run database migration?" in screen and "Choose" not in stdout, screen)
@@ -92,10 +96,13 @@ def main():
     stdout, screen, _ = run(["show", APPROVE, "--terminal"], [("Choose", "\r")], {"TERM": "xterm-kitty"})
     check("kitty: inline image", "\x1b_Gf=100" in screen, screen[:200])
 
-    stdout, screen, _ = run(["show", APPROVE], [("Choose", "\r")], {"DISPLAY": ":57"})
-    check("window fails: falls back", "no window" in screen and "approve" in stdout, screen)
+    total = 8
+    if linux:
+        total += 1
+        stdout, screen, _ = run(["show", APPROVE], [("Choose", "\r")], {"DISPLAY": ":57"})
+        check("window fails: falls back", "no window" in screen and "approve" in stdout, screen)
 
-    print(f"{9 - len(failures)}/9 terminal checks passed")
+    print(f"{total - len(failures)}/{total} terminal checks passed")
     sys.exit(1 if failures else 0)
 
 
