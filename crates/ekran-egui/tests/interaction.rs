@@ -62,3 +62,45 @@ fn payload_shapes() {
     assert!(parse_payload("3").is_err());
     assert!(parse_payload("{").is_err());
 }
+
+fn fixture(name: &str) -> Vec<serde_json::Value> {
+    let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
+    parse_payload(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+#[test]
+fn modal_trigger_opens_and_inner_button_acts() {
+    let mut h = Harness::new(&fixture("modal-form"), HeadlessOptions::default()).unwrap();
+    assert!(h.click("ship").is_none(), "content hidden until opened");
+    assert!(h.click("open").is_none(), "trigger only opens the modal");
+    let outcome = h.click("ship").expect("inner button acts");
+    assert_eq!(outcome.action.as_deref(), Some("ship"));
+    assert_eq!(outcome.context, json!({"release": "2.4"}));
+}
+
+#[test]
+fn modal_close_button_and_escape_close_it() {
+    let mut h = Harness::new(&fixture("modal-form"), HeadlessOptions::default()).unwrap();
+    h.click("open");
+    assert!(h.frame(Vec::new()).0.modal_open);
+    h.click("dlg:close");
+    assert!(!h.frame(Vec::new()).0.modal_open);
+    h.click("open");
+    h.key(egui::Key::Escape);
+    assert!(!h.frame(Vec::new()).0.modal_open);
+}
+
+#[test]
+fn tabs_expose_one_hit_per_tab() {
+    let mut h = Harness::new(&fixture("tabs"), HeadlessOptions::default()).unwrap();
+    h.frame(Vec::new());
+    let (drawn, _) = h.frame(Vec::new());
+    let tabs: Vec<String> = drawn
+        .hits
+        .into_iter()
+        .map(|(a, _)| a.component_id)
+        .filter(|id| id.starts_with("root:"))
+        .collect();
+    assert_eq!(tabs, ["root:0", "root:1", "root:2"]);
+    assert!(drawn.placeholders.is_empty());
+}

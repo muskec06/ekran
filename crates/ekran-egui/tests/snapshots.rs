@@ -2,7 +2,7 @@
 //! `snapshots/<name>.png`. `UPDATE_SNAPSHOTS=1 cargo test` rewrites them.
 
 use ekran_egui::headless::{decode_png, diff, encode_png};
-use ekran_egui::{render_messages, HeadlessOptions, Theme};
+use ekran_egui::{render_messages, Harness, HeadlessOptions, Theme};
 use serde_json::Value;
 use std::path::{Path, PathBuf};
 
@@ -34,7 +34,12 @@ fn check(name: &str, messages: &[Value], theme: Theme) {
         ..Default::default()
     };
     let (canvas, _) = render_messages(messages, None, &options).expect("render");
-    let png = encode_png(&canvas);
+    compare(name, &encode_png(&canvas));
+}
+
+/// Compares `png` with `snapshots/<name>.png` (or rewrites it).
+fn compare(name: &str, png: &[u8]) {
+    let png = png.to_vec();
     let path = root().join(format!("snapshots/{name}.png"));
     if std::env::var_os("UPDATE_SNAPSHOTS").is_some_and(|v| v == "1") {
         std::fs::write(&path, &png).unwrap();
@@ -106,6 +111,13 @@ snapshot!(
     fixture("order-form"),
     Theme::Dark
 );
+snapshot!(tabs, "tabs", fixture("tabs"), Theme::Light);
+snapshot!(
+    modal_closed,
+    "modal-closed",
+    fixture("modal-form"),
+    Theme::Light
+);
 snapshot!(card_dark, "card-dark", fixture("card"), Theme::Dark);
 snapshot!(button_dark, "button-dark", fixture("button"), Theme::Dark);
 snapshot!(
@@ -120,6 +132,22 @@ snapshot!(
     example("flight-status"),
     Theme::Dark
 );
+
+#[test]
+fn tabs_second_tab() {
+    let mut h = Harness::new(&fixture("tabs"), HeadlessOptions::default()).unwrap();
+    h.click("root:1");
+    compare("tabs-second", &encode_png(&h.screenshot()));
+}
+
+#[test]
+fn modal_open() {
+    let mut h = Harness::new(&fixture("modal-form"), HeadlessOptions::default())
+        .unwrap()
+        .with_screen_height(320.0);
+    assert!(h.click("open").is_none());
+    compare("modal-open", &encode_png(&h.screenshot()));
+}
 
 #[test]
 fn placeholders_are_reported() {

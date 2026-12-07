@@ -58,9 +58,7 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
         let mut done = None;
-        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
-            done = Some(Outcome::closed(session.surface()));
-        }
+        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
         if let Some(close) = &close {
             if close.swap(false, Ordering::SeqCst) {
                 done = Some(Outcome::closed(session.surface()));
@@ -79,11 +77,15 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
             .show(ui, |ui| {
                 egui::Frame::new()
                     .inner_margin(16)
-                    .show(ui, |ui| session.ui(ui).1)
+                    .show(ui, |ui| session.ui(ui))
                     .inner
             })
             .inner;
-        done = done.or(acted);
+        // Escape closes an open Modal first, the window otherwise.
+        if escape && !acted.0.modal_open {
+            done = done.or_else(|| Some(Outcome::closed(session.surface())));
+        }
+        done = done.or(acted.1);
         if let Some(outcome) = done {
             if sink.borrow().is_none() {
                 *sink.borrow_mut() = Some(outcome);

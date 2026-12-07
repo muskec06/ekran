@@ -226,6 +226,8 @@ pub struct Harness {
     session: crate::Session,
     options: HeadlessOptions,
     time: f64,
+    raster: Rasterizer,
+    screen_height: f32,
 }
 
 impl Harness {
@@ -239,32 +241,79 @@ impl Harness {
             session: crate::Session::new(messages, None)?,
             options,
             time: 0.0,
+            raster: Rasterizer::new(),
+            screen_height: MAX_HEIGHT,
         })
+    }
+
+    /// Sets the screen height in points (default: very tall). Overlays such
+    /// as an open Modal are centred on the screen, so give a window-like
+    /// height before [`Self::screenshot`] when one is open.
+    pub fn with_screen_height(mut self, height: f32) -> Self {
+        self.screen_height = height;
+        self
     }
 
     /// Runs one frame with `events`.
     pub fn frame(&mut self, events: Vec<egui::Event>) -> (DrawOutput, Option<crate::Outcome>) {
+        let (drawn, outcome, _) = self.pass(events);
+        (drawn, outcome)
+    }
+
+    /// Runs a frame and rasterizes it: the whole screen when a screen height
+    /// was set, else cropped to the content.
+    pub fn screenshot(&mut self) -> Canvas {
+        let (_, _, (shapes, ppp, height)) = self.pass(Vec::new());
+        let primitives = self.ctx.tessellate(shapes, ppp);
+        let h = if self.screen_height < MAX_HEIGHT {
+            self.screen_height
+        } else {
+            height
+        };
+        let mut canvas = Canvas::new(
+            (self.options.width * ppp).round() as usize,
+            (h * ppp).ceil().max(1.0) as usize,
+            self.options.theme.visuals().panel_fill,
+        );
+        self.raster.paint(&mut canvas, &primitives, ppp);
+        canvas
+    }
+
+    #[allow(clippy::type_complexity)]
+    fn pass(
+        &mut self,
+        events: Vec<egui::Event>,
+    ) -> (
+        DrawOutput,
+        Option<crate::Outcome>,
+        (Vec<egui::epaint::ClippedShape>, f32, f32),
+    ) {
         self.time += 1.0 / 60.0;
         let input = RawInput {
             screen_rect: Some(Rect::from_min_size(
                 Pos2::ZERO,
-                Vec2::new(self.options.width, MAX_HEIGHT),
+                Vec2::new(self.options.width, self.screen_height),
             )),
             time: Some(self.time),
             events,
             ..Default::default()
         };
         let mut result = (DrawOutput::default(), None);
+        let mut height = 0.0;
         let session = &mut self.session;
         let width = self.options.width;
         let mut output = self.ctx.run_ui(input, |ui| {
-            egui::Frame::new().inner_margin(MARGIN).show(ui, |ui| {
+            let inner = egui::Frame::new().inner_margin(MARGIN).show(ui, |ui| {
                 ui.set_width(width - 2.0 * MARGIN);
                 result = session.ui(ui);
             });
+            height = inner.response.rect.max.y;
         });
+        self.raster.set_textures(&output.textures_delta);
+        self.raster.free_textures(&output.textures_delta);
         output.textures_delta.clear();
-        result
+        let ppp = output.pixels_per_point;
+        (result.0, result.1, (output.shapes, ppp, height))
     }
 
     /// Clicks component `component_id` to focus it, then types `text`.

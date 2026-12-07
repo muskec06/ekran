@@ -18,7 +18,8 @@ pub struct Node {
     /// The data-model pointer that relative paths resolve against
     /// (`/` outside templates, the item's pointer inside one).
     pub scope: String,
-    /// Resolved children, in order (template children expanded).
+    /// Resolved children, in order (template children expanded; Tabs: one
+    /// per tab; Modal: trigger then content).
     pub children: Vec<Node>,
     /// Properties bound with `{"@path": ...}`: property name → absolute
     /// data-model pointer, where user input is written back.

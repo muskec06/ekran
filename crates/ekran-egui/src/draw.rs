@@ -28,6 +28,8 @@ pub struct DrawOutput {
     pub default_button: Option<Activation>,
     /// A multi-line text field has focus (Enter types a newline there).
     pub multiline_focused: bool,
+    /// A Modal's content is open (Escape closes it, not the window).
+    pub modal_open: bool,
     /// Types of the components drawn as placeholders (unsupported or not
     /// yet arrived; the latter as an empty string), one entry per node.
     pub placeholders: Vec<String>,
@@ -67,6 +69,8 @@ fn draw_node(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
                 }
             }
             "Icon" => icon(ui, node),
+            "Tabs" => tabs(ui, node, out),
+            "Modal" => modal(ui, node, out),
             "TextField" => crate::inputs::text_field(ui, node, out),
             "CheckBox" => crate::inputs::check_box(ui, node, out),
             "ChoicePicker" => crate::inputs::choice_picker(ui, node, out),
@@ -266,6 +270,107 @@ fn primary_fill(ui: &Ui) -> Color32 {
     } else {
         ui.visuals().selection.stroke.color
     }
+}
+
+fn tabs(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
+    let titles: Vec<String> = node
+        .props
+        .get("tabs")
+        .and_then(Value::as_array)
+        .map(|tabs| {
+            tabs.iter()
+                .map(|t| match t.get("title") {
+                    Some(Value::String(s)) => s.clone(),
+                    Some(Value::Null) | None => String::new(),
+                    Some(other) => other.to_string(),
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    let id = ui.scope_id().with("selected_tab");
+    let mut selected = ui
+        .data(|d| d.get_temp::<usize>(id))
+        .unwrap_or(0)
+        .min(node.children.len().saturating_sub(1));
+    ui.vertical(|ui| {
+        ui.horizontal(|ui| {
+            for (index, title) in titles.iter().enumerate().take(node.children.len()) {
+                let response = ui.selectable_label(index == selected, title);
+                out.hits.push((
+                    Activation {
+                        component_id: format!("{}:{index}", node.id),
+                        scope: node.scope.clone(),
+                    },
+                    response.rect,
+                ));
+                if response.clicked() {
+                    selected = index;
+                    ui.data_mut(|d| d.insert_temp(id, index));
+                }
+            }
+        });
+        ui.separator();
+        if let Some(child) = node.children.get(selected) {
+            draw_node(ui, child, out);
+        }
+    });
+}
+
+/// Modal: the trigger opens the content in a modal window. Activating the
+/// trigger only opens it; the trigger's own event is not sent (D-018).
+fn modal(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
+    let id = ui.scope_id().with("modal_open");
+    let mut open = ui.data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    if let Some(trigger) = node.children.first() {
+        let mut inner = DrawOutput::default();
+        let response = ui.scope(|ui| draw_node(ui, trigger, &mut inner)).response;
+        if !inner.activations.is_empty() {
+            open = true;
+        }
+        inner.activations.clear();
+        record_hit(out, node, response.rect);
+        merge(out, inner);
+    }
+    if open {
+        if let Some(content) = node.children.get(1) {
+            out.modal_open = true;
+            let mut inner = DrawOutput::default();
+            let shown = egui::Modal::new(ui.scope_id().with("modal")).show(ui.ctx(), |ui| {
+                ui.set_max_width(ui.ctx().content_rect().width() * 0.8);
+                draw_node(ui, content, &mut inner);
+                ui.add_space(8.0);
+                ui.with_layout(Layout::right_to_left(Align::Min), |ui| ui.button("Close"))
+                    .inner
+            });
+            let close = &shown.inner;
+            let closed = close.clicked() || shown.should_close();
+            out.hits.push((
+                Activation {
+                    component_id: format!("{}:close", node.id),
+                    scope: node.scope.clone(),
+                },
+                close.rect,
+            ));
+            merge(out, inner);
+            if closed {
+                open = false;
+            }
+        }
+    }
+    ui.data_mut(|d| d.insert_temp(id, open));
+}
+
+/// Adds what a nested draw produced to `out`.
+fn merge(out: &mut DrawOutput, inner: DrawOutput) {
+    out.activations.extend(inner.activations);
+    out.hits.extend(inner.hits);
+    out.writes.extend(inner.writes);
+    out.placeholders.extend(inner.placeholders);
+    if out.default_button.is_none() {
+        out.default_button = inner.default_button;
+    }
+    out.multiline_focused |= inner.multiline_focused;
+    out.modal_open |= inner.modal_open;
 }
 
 fn icon(ui: &mut Ui, node: &Node) {

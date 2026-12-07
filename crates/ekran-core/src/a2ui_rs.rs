@@ -160,6 +160,17 @@ impl A2uiRs {
         if let Some(Value::String(child)) = raw.get("child") {
             children.push(self.node(surface, child, scope, stack)?);
         }
+        // Tabs and Modal name their children in other properties.
+        if let Some(Value::Array(tabs)) = raw.get("tabs") {
+            for child in tabs.iter().filter_map(|t| t.get("child")?.as_str()) {
+                children.push(self.node(surface, child, scope, stack)?);
+            }
+        }
+        for key in ["trigger", "content"] {
+            if let Some(Value::String(child)) = raw.get(key) {
+                children.push(self.node(surface, child, scope, stack)?);
+            }
+        }
         match raw.get("children") {
             Some(Value::Array(ids)) => {
                 for child in ids.iter().filter_map(Value::as_str) {

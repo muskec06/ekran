@@ -1,0 +1,83 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "s",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "s",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "intro",
+      "dlg"
+     ]
+    },
+    {
+     "id": "intro",
+     "component": "Text",
+     "text": "Release 2.4 is ready."
+    },
+    {
+     "id": "dlg",
+     "component": "Modal",
+     "trigger": "open",
+     "content": "body"
+    },
+    {
+     "id": "open",
+     "component": "Button",
+     "child": "open_label",
+     "action": {
+      "event": {
+       "name": "openDialog"
+      }
+     }
+    },
+    {
+     "id": "open_label",
+     "component": "Text",
+     "text": "Review release"
+    },
+    {
+     "id": "body",
+     "component": "Column",
+     "children": [
+      "q",
+      "ship"
+     ]
+    },
+    {
+     "id": "q",
+     "component": "Text",
+     "text": "Ship release 2.4 to production?"
+    },
+    {
+     "id": "ship",
+     "component": "Button",
+     "variant": "primary",
+     "child": "ship_label",
+     "action": {
+      "event": {
+       "name": "ship",
+       "context": {
+        "release": "2.4"
+       }
+      }
+     }
+    },
+    {
+     "id": "ship_label",
+     "component": "Text",
+     "text": "Ship it"
+    }
+   ]
+  }
+ }
+]
