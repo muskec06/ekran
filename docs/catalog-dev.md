@@ -95,6 +95,7 @@ No zoom or tooltips.
 a Table of failed tests (clicking a row returns `open_test` with the test's
 name and file), the panic output in a Code block and a Re-run button.
 
+<!-- readme-check: skip (opens a window) -->
 ```bash
 ekran show examples/test-results.json
 ```

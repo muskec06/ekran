@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-2/03-readme
+**Next step:** phase-2/03-readme (partial: waiting for the user [SCREEN] check)
 **Report counter:** 2/4 completed steps
 **Last report:** dev/reports/2026-12-07-phase-1-final.md
 **Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
@@ -25,8 +25,8 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 | --- | --- | --- |
 | 00-macos-window-ci (user request, no step file) | done | 06d243a |
 | [01-agent-guidance](steps/phase-2/01-agent-guidance.md) | done | eba1d54 |
-| [02-measure](steps/phase-2/02-measure.md) | done | (this push) |
-| [03-readme](steps/phase-2/03-readme.md) | pending | |
+| [02-measure](steps/phase-2/02-measure.md) | done | 3a8f901 |
+| [03-readme](steps/phase-2/03-readme.md) | partial | (this push) |
 | [04-recording](steps/phase-2/04-recording.md) [SCREEN] | pending | |
 | [05-comparison](steps/phase-2/05-comparison.md) | pending | |
 | [06-legal-community](steps/phase-2/06-legal-community.md) | pending | |
@@ -36,18 +36,12 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- Nothing.
+- [SCREEN] 03-readme: follow README.md from "Install" to the first prompt on a machine or Windows user account without Ekran; report every step that did not work as written.
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
 
 ## Handoff notes (last 3)
-
-### 00-macos-window-ci — done (06d243a)
-- What exists: scripts/window_test.py also on macOS (Quartz window list, System Events keys, "not measured" if keys are refused, screen capture); CI job window-macos (artifact: result JSON + PNG)
-- Run: python scripts/window_test.py (macOS: pip install pyobjc-framework-Quartz)
-- Measured: macOS runner (Darwin 25.6 arm64 VM, 5 CPUs) 13/13 incl. key input; first frame median 203.6 ms (155.9–450.8, 5 runs; VM, not a desktop) → results/2026-12-07-window-macos.json
-- Decision: macOS real-window behaviour is checked in CI instead of by the user (user has no Mac)
 
 ### 01-agent-guidance — done (eba1d54)
 - What exists: ekran-core `hints` (`hint(&str) -> Option<String>`, `warnings(&[Value]) -> Vec<String>`); MCP `payload_error`, `with_warnings`, payload rules in INSTRUCTIONS + messages schema; CLI `error.hint`, `warnings` in results; docs/claude-code.md "Writing payloads"
@@ -57,9 +51,15 @@ States: pending · partial · done · skipped · deferred
 - Decision: D-030
 - Open: hints match error text from a2ui-runtime; a crate update may change the wording (tests will catch it)
 
-### 02-measure — done (this push)
+### 02-measure — done (3a8f901)
 - What exists: scripts/measure_release.py (size, headless, MCP cold/warm, window first frame; medians of 7); .github/workflows/measure.yml (installs a tag with the install scripts on 4 runners; dispatch input `tag`)
 - Next step uses: results/2026-12-07-measure-{linux-x86_64,linux-aarch64,darwin-arm64,windows-amd64}.json (v0.1.0-rc.1, run 47857254019)
 - Run: gh workflow measure (or python3 scripts/measure_release.py <ekran>)
 - Measured (medians, GitHub runners): binary 12.1 (macOS) – 16.5 MB (Linux x86_64), archives 5.7–7.3 MB; headless screenshot 55–112 ms; MCP first screenshot incl. start 56–104 ms, warm 41–54 ms; first window frame Linux Xvfb 86–97 ms, macOS VM 406 ms, Windows not measured (no frame in 60 s on the runner)
 - Open: real-desktop cold start (user's Windows PC) not measured; VM numbers vary run to run (macOS 204 ms in window_test vs 406 ms here)
+
+### 03-readme — partial (this push)
+- What exists: README.md rewritten (install, Claude Code, CLI, examples, numbers from results/, roadmap states); docs/install.md, docs/cli.md (help text checked), docs/troubleshooting.md; docs/images/*.png from scripts/readme_images.sh; scripts/readme_check.py in check.sh (every shell block marked; marked ones run; links resolve)
+- Run: python3 scripts/readme_check.py
+- Measured: 5 blocks run, 17 skipped (install/window/terminal), 0 failures
+- Remaining: user [SCREEN] follows the README on a fresh machine/account; fix what they report

@@ -35,45 +35,21 @@ reason, and `screenshot` reports it in `asset_errors`. The CLI takes the same
 
 ## Install
 
-Linux and macOS (x86_64 and arm64); installs to `~/.local/bin`:
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | sh
-```
-
-Windows (x86_64; PowerShell); installs to `%LOCALAPPDATA%\Programs\ekran`
-and adds it to your user PATH:
-
-```powershell
-irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
-```
-
-Both scripts download one archive from
-[GitHub Releases](https://github.com/muskec06/ekran/releases), check its SHA-256
-against the release's `SHA256SUMS`, and copy the binary; nothing else is
-changed. `EKRAN_VERSION=v0.1.0-rc.1` picks a release (pre-releases are
-installed only when named), `EKRAN_INSTALL_DIR` the target folder. You can
-also download an archive by hand and check it with `sha256sum -c SHA256SUMS`.
-
-The binaries are not code-signed yet. The scripts download without the
-browser quarantine flag, so macOS Gatekeeper and Windows SmartScreen do not
-normally stop them; for a file downloaded in a browser on macOS, run
-`xattr -d com.apple.quarantine ekran` once. The Linux builds need glibc 2.35
-or newer (Ubuntu 22.04, Debian 12, Fedora 36).
-
-From source (Rust stable):
-
-```bash
-cargo install --locked --git https://github.com/muskec06/ekran ekran
-```
+See [install.md](install.md). Check with `ekran --version`.
 
 ## Add the server
 
 With the Claude Code CLI:
 
+<!-- readme-check: skip (changes the Claude Code config) -->
 ```bash
 claude mcp add ekran -- ekran mcp
 ```
+
+If `ekran` is not on the PATH Claude Code sees, give the full path:
+`~/.local/bin/ekran` (Linux, macOS) or
+`%LOCALAPPDATA%\Programs\ekran\ekran.exe` (Windows). Claude Code keeps one
+`ekran` entry per scope; to replace it, run `claude mcp remove ekran` first.
 
 Or in a project's `.mcp.json`:
 
@@ -126,6 +102,7 @@ with `messages` as one Express string (MCP), or `--express` (CLI). On the four
 examples it is 36–50 % shorter than compact JSON
 (results/2026-12-07-express-size.json, characters, not tokenizer counts).
 
+<!-- readme-check: skip (needs the express build feature and a window) -->
 ```bash
 ekran show examples/approve.express --express
 ```
@@ -137,17 +114,20 @@ binaries are built without this feature for now.
 
 The same functions are available without MCP:
 
+<!-- readme-check: skip (opens a window) -->
 ```bash
 ekran show payload.json --timeout 120
 ```
 
+<!-- readme-check -->
 ```bash
-ekran show payload.json --screenshot out.png
+ekran show examples/table.json --screenshot /tmp/out.png
 ```
 
 A live panel from a stream of JSON Lines (one message or array per line,
 applied as it arrives; the first lines must create the surface and its root):
 
+<!-- readme-check: skip (opens a window) -->
 ```bash
 python3 examples/progress-stream.py | ekran show - --follow
 ```
@@ -161,6 +141,7 @@ menu (Enter picks the primary one, `q` closes). The JSON result on stdout is
 the same as from a window. `--terminal` forces this mode even where a window
 could open; if a window fails to open, Ekran falls back to it by itself.
 
+<!-- readme-check: skip (asks in the terminal) -->
 ```bash
 ekran show examples/approve.json --terminal
 ```
