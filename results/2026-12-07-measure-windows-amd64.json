@@ -1,0 +1,30 @@
+{
+  "name": "measure-release",
+  "date": "2026-12-07",
+  "version": "ekran 0.1.0-rc.1",
+  "machine": "Windows 2025Server AMD64, 4 CPUs, GitHub runner (VM)",
+  "binary_bytes": 15969792,
+  "archive_bytes": 6449175,
+  "headless_screenshot": {
+    "median_ms": 112.2,
+    "min_ms": 110.6,
+    "max_ms": 114.2,
+    "runs": 7,
+    "command": "ekran show examples/approve.json --screenshot"
+  },
+  "mcp_first_screenshot": {
+    "median_ms": 57.1,
+    "min_ms": 54.6,
+    "max_ms": 65.0,
+    "runs": 7,
+    "what": "start ekran mcp + initialize + one screenshot call"
+  },
+  "mcp_screenshot_warm": {
+    "median_ms": 40.7,
+    "min_ms": 39.5,
+    "max_ms": 41.2,
+    "runs": 7,
+    "what": "screenshot call on a running server"
+  },
+  "window_first_frame": "not measured (window did not report a first frame within 60 s)"
+}

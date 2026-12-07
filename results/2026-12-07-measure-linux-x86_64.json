@@ -1,0 +1,35 @@
+{
+  "name": "measure-release",
+  "date": "2026-12-07",
+  "version": "ekran 0.1.0-rc.1",
+  "machine": "Linux 7.0.0-1020-azure x86_64, 4 CPUs, GitHub runner, Xvfb + Mesa software OpenGL",
+  "binary_bytes": 16448192,
+  "archive_bytes": 7300253,
+  "headless_screenshot": {
+    "median_ms": 64.8,
+    "min_ms": 64.3,
+    "max_ms": 65.2,
+    "runs": 7,
+    "command": "ekran show examples/approve.json --screenshot"
+  },
+  "mcp_first_screenshot": {
+    "median_ms": 66.6,
+    "min_ms": 66.5,
+    "max_ms": 67.2,
+    "runs": 7,
+    "what": "start ekran mcp + initialize + one screenshot call"
+  },
+  "mcp_screenshot_warm": {
+    "median_ms": 54.0,
+    "min_ms": 53.6,
+    "max_ms": 54.5,
+    "runs": 7,
+    "what": "screenshot call on a running server"
+  },
+  "window_first_frame": {
+    "median_ms": 96.8,
+    "min_ms": 95.3,
+    "max_ms": 1201.5,
+    "runs": 7
+  }
+}

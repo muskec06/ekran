@@ -1,0 +1,35 @@
+{
+  "name": "measure-release",
+  "date": "2026-12-07",
+  "version": "ekran 0.1.0-rc.1",
+  "machine": "Darwin 25.6.0 arm64, 3 CPUs, GitHub runner (VM)",
+  "binary_bytes": 12091328,
+  "archive_bytes": 5729736,
+  "headless_screenshot": {
+    "median_ms": 82.7,
+    "min_ms": 75.0,
+    "max_ms": 103.2,
+    "runs": 7,
+    "command": "ekran show examples/approve.json --screenshot"
+  },
+  "mcp_first_screenshot": {
+    "median_ms": 103.6,
+    "min_ms": 78.4,
+    "max_ms": 147.6,
+    "runs": 7,
+    "what": "start ekran mcp + initialize + one screenshot call"
+  },
+  "mcp_screenshot_warm": {
+    "median_ms": 42.8,
+    "min_ms": 34.2,
+    "max_ms": 69.6,
+    "runs": 7,
+    "what": "screenshot call on a running server"
+  },
+  "window_first_frame": {
+    "median_ms": 406.3,
+    "min_ms": 301.5,
+    "max_ms": 956.5,
+    "runs": 7
+  }
+}
