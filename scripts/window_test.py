@@ -124,6 +124,80 @@ def mcp_show_then(action):
     return result, responses.get(3, {}).get("result", {}).get("structuredContent", {})
 
 
+def mcp_live():
+    """MCP open → update → wait (timeout) → Enter → wait → close → wait."""
+    with open(example("progress")) as f:
+        first = json.load(f)
+    with open(os.path.join(ROOT, "examples", "progress.jsonl")) as f:
+        stream = [json.loads(line) for line in f if line.strip()][3:]
+    proc = subprocess.Popen([EXE, "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.DEVNULL, text=True, bufsize=1)
+    responses = {}
+
+    def read():
+        for line in proc.stdout:
+            try:
+                value = json.loads(line)
+                responses[value.get("id")] = value
+            except ValueError:
+                pass
+
+    threading.Thread(target=read, daemon=True).start()
+
+    def call(id_, name, arguments, wait=True):
+        proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": id_, "method": "tools/call",
+                                     "params": {"name": name, "arguments": arguments}}) + "\n")
+        proc.stdin.flush()
+        end = time.time() + 25
+        while wait and id_ not in responses and time.time() < end:
+            time.sleep(0.05)
+        return responses.get(id_, {}).get("result", {}).get("structuredContent", {})
+
+    proc.stdin.write(json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {
+        "protocolVersion": "2025-06-18", "capabilities": {}, "clientInfo": {"name": "w", "version": "0"}}}) + "\n")
+    opened = call(2, "open", {"messages": first})
+    find_window()
+    applied = [call(10 + i, "update", {"messages": [m]}).get("applied") for i, m in enumerate(stream)]
+    idle = call(3, "wait", {"timeout": 0.5})
+    press("Return")
+    acted = call(4, "wait", {"timeout": 10})
+    still_open = find_window(timeout=1) is not None
+    call(5, "close", {})
+    closed = call(6, "wait", {"timeout": 10})
+    proc.stdin.close()
+    proc.wait(timeout=10)
+    check("mcp live: open returns at once", opened.get("open") is True, str(opened))
+    check("mcp live: every update applied", applied == [1] * len(stream), str(applied))
+    check("mcp live: wait times out while the window stays open", idle.get("timeout") is True, str(idle))
+    check("mcp live: wait returns the click; window stays open",
+          acted.get("action") == "done" and still_open, f"{acted} open={still_open}")
+    check("mcp live: close ends the window, wait reports closed", closed.get("closed") is True, str(closed))
+
+
+def cli_follow():
+    """`progress-stream.py | ekran show - --follow`, then Enter on Close."""
+    env = dict(os.environ, EKRAN_STREAM_DELAY="0.1")
+    stream = subprocess.Popen([sys.executable, os.path.join(ROOT, "examples", "progress-stream.py")],
+                              stdout=subprocess.PIPE, env=env)
+    proc = subprocess.Popen([EXE, "show", "-", "--follow"], stdin=stream.stdout,
+                            stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    stream.stdout.close()
+    stream.wait(timeout=30)
+    time.sleep(0.5)  # let the window apply the last lines
+    press("Return")
+    try:
+        out, err = proc.communicate(timeout=30)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        out, err = proc.communicate()
+    try:
+        result = json.loads(out.strip().splitlines()[-1])
+    except (ValueError, IndexError):
+        result = {}
+    check("cli --follow: streamed panel, Enter -> done",
+          proc.returncode == 0 and result.get("action") == "done", f"{proc.returncode} {result} {err[-300:]}")
+
+
 def main():
     if not os.environ.get("DISPLAY") or not shutil.which("xdotool"):
         print("FAIL  needs DISPLAY and xdotool (run under xvfb-run)")
@@ -149,6 +223,9 @@ def main():
           f"{shown} {closed}")
     shown, _ = mcp_show_then("enter")
     check("mcp: show returns the user's action", shown.get("action") == "approve", str(shown))
+
+    mcp_live()
+    cli_follow()
 
     passed = all(c["ok"] for c in checks)
     today = datetime.date.today().isoformat()

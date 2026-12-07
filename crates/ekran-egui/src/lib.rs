@@ -18,7 +18,9 @@ pub use draw::{draw, Activation, DrawOutput};
 pub use headless::{render, render_messages, screenshot, Harness, HeadlessOptions, Screenshot};
 pub use media::set_asset_policy;
 pub use session::{parse_payload, Outcome, Session};
-pub use window::{mark_process_start, show_window, WindowOptions};
+pub use window::{
+    mark_process_start, show_window, show_window_live, Live, LiveUpdate, WindowOptions,
+};
 
 /// Light or dark appearance.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

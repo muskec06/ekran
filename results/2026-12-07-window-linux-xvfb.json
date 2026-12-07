@@ -4,14 +4,14 @@
   "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs, Xvfb + Mesa software OpenGL, no window manager",
   "passed": true,
   "first_frame_ms": {
-    "median": 157.8,
+    "median": 135.1,
     "runs": 5,
     "values": [
-      795.2,
-      174.9,
-      157.8,
-      110.2,
-      121.0
+      594.4,
+      136.7,
+      119.5,
+      135.1,
+      114.7
     ]
   },
   "checks": [
@@ -49,6 +49,36 @@
       "name": "mcp: show returns the user's action",
       "ok": true,
       "detail": "{'action': 'approve', 'closed': False, 'context': {'database': 'billing (production)', 'migration': '2026_12_07_add_invoice_index'}, 'surface': 'approve-migration', 'timeout': False}"
+    },
+    {
+      "name": "mcp live: open returns at once",
+      "ok": true,
+      "detail": "{'open': True, 'surface': 'deploy'}"
+    },
+    {
+      "name": "mcp live: every update applied",
+      "ok": true,
+      "detail": "[1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]"
+    },
+    {
+      "name": "mcp live: wait times out while the window stays open",
+      "ok": true,
+      "detail": "{'action': None, 'closed': False, 'context': None, 'surface': 'deploy', 'timeout': True}"
+    },
+    {
+      "name": "mcp live: wait returns the click; window stays open",
+      "ok": true,
+      "detail": "{'action': 'done', 'closed': False, 'context': {'service': 'billing-api'}, 'surface': 'deploy', 'timeout': False} open=True"
+    },
+    {
+      "name": "mcp live: close ends the window, wait reports closed",
+      "ok": true,
+      "detail": "{'action': None, 'closed': True, 'context': None, 'surface': 'deploy', 'timeout': False}"
+    },
+    {
+      "name": "cli --follow: streamed panel, Enter -> done",
+      "ok": true,
+      "detail": "0 {'action': 'done', 'closed': False, 'context': {'service': 'billing-api'}, 'surface': 'deploy', 'timeout': False} "
     }
   ]
 }

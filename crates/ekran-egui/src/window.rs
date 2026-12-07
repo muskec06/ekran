@@ -1,10 +1,13 @@
 //! A native window (eframe, OpenGL) that shows a session until the user
-//! acts, closes it, or the timeout passes.
+//! acts, closes it, or the timeout passes. A live window ([`Live`]) also
+//! applies messages that arrive while it is open.
 
 use crate::{Outcome, Session};
+use serde_json::Value;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::mpsc;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -44,9 +47,38 @@ impl Default for WindowOptions {
     }
 }
 
+/// A batch of A2UI messages for an open window, and where to send whether
+/// they applied.
+pub type LiveUpdate = (Vec<Value>, mpsc::Sender<Result<(), String>>);
+
+/// Channels of a live window.
+#[derive(Debug)]
+pub struct Live {
+    /// Message batches to apply while the window is open (checked at least
+    /// every 100 ms).
+    pub updates: mpsc::Receiver<LiveUpdate>,
+    /// When set, each user action goes here and the window stays open; it
+    /// ends only when closed (by the user or [`WindowOptions::close`]) or
+    /// at the timeout. When `None`, the first action ends the window.
+    pub actions: Option<mpsc::Sender<Outcome>>,
+}
+
 /// Shows `session` in a window and blocks until it ends. Must run on the
 /// main thread (a macOS requirement).
 pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome, String> {
+    show(session, options, None)
+}
+
+/// Like [`show_window`], and applies the updates `live` receives.
+pub fn show_window_live(
+    session: Session,
+    options: &WindowOptions,
+    live: Live,
+) -> Result<Outcome, String> {
+    show(session, options, Some(live))
+}
+
+fn show(session: Session, options: &WindowOptions, live: Option<Live>) -> Result<Outcome, String> {
     let surface = session.surface().to_owned();
     let result: Rc<RefCell<Option<Outcome>>> = Rc::new(RefCell::new(None));
     let native = eframe::NativeOptions {
@@ -97,6 +129,13 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
                 }
                 ctx.request_repaint_after(Duration::from_millis(100));
             }
+            if let Some(live) = &live {
+                while let Ok((messages, reply)) = live.updates.try_recv() {
+                    let applied = session.apply(&messages).map_err(|e| e.to_string());
+                    let _ = reply.send(applied);
+                }
+                ctx.request_repaint_after(Duration::from_millis(100));
+            }
             if let Some(deadline) = deadline {
                 let now = Instant::now();
                 if now >= deadline {
@@ -117,7 +156,13 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
             if escape && !acted.0.modal_open {
                 done = done.or_else(|| Some(Outcome::closed(session.surface())));
             }
-            done = done.or(acted.1);
+            match (acted.1, live.as_ref().and_then(|l| l.actions.as_ref())) {
+                // A live window with an action channel stays open.
+                (Some(action), Some(actions)) => {
+                    let _ = actions.send(action);
+                }
+                (action, _) => done = done.or(action),
+            }
             if let Some(outcome) = done {
                 if sink.borrow().is_none() {
                     *sink.borrow_mut() = Some(outcome);

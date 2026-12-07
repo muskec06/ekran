@@ -1,12 +1,17 @@
 # Using Ekran from Claude Code
 
-Ekran runs as an MCP server over stdio (`ekran mcp`). It offers three tools:
+Ekran runs as an MCP server over stdio (`ekran mcp`). It offers six tools:
 
 | Tool | Use it to | Returns |
 | --- | --- | --- |
 | `show` | show a UI in a native window and wait for the user's click | `{surface, action, context, closed, timeout}` |
+| `open` | show a UI the user watches while the agent works (progress, status); returns at once | `{surface, open}` |
+| `update` | apply more messages (e.g. `updateDataModel`) to the `open` window | `{surface, applied}` |
+| `wait` | wait for the next click on the `open` window (optional timeout; the window stays open) | `{surface, action, context, closed, timeout}` |
 | `screenshot` | render a UI to a PNG without opening a window | a PNG image plus `{surface, width, height, placeholders}` and, when an image did not load, `asset_errors` |
-| `close` | close the window a running `show` opened | `{closed}` |
+| `close` | close the window `show` or `open` opened | `{closed}` |
+
+One window at a time: `show` or `open` while a window is open is an error.
 
 Payloads are A2UI v1.0 messages (`createSurface`, `updateComponents`,
 `updateDataModel`) with the basic catalog. Every basic-catalog component is
@@ -79,4 +84,11 @@ ekran show payload.json --timeout 120
 
 ```bash
 ekran show payload.json --screenshot out.png
+```
+
+A live panel from a stream of JSON Lines (one message or array per line,
+applied as it arrives; the first lines must create the surface and its root):
+
+```bash
+python3 examples/progress-stream.py | ekran show - --follow
 ```

@@ -114,6 +114,11 @@ impl Session {
         Ok(Self { runtime, surface })
     }
 
+    /// Applies more messages (live updates) to the session's runtime.
+    pub fn apply(&mut self, messages: &[Value]) -> Result<(), RuntimeError> {
+        self.runtime.apply_all(messages)
+    }
+
     /// The surface shown.
     pub fn surface(&self) -> &str {
         &self.surface

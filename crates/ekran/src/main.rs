@@ -6,12 +6,13 @@ mod mcp;
 
 use ekran_core::AssetPolicy;
 use ekran_egui::{
-    parse_payload, screenshot, show_window, HeadlessOptions, Session, Theme, WindowOptions,
+    parse_payload, screenshot, show_window, show_window_live, HeadlessOptions, Live, LiveUpdate,
+    Session, Theme, WindowOptions,
 };
 use serde_json::{json, Value};
-use std::io::Read;
+use std::io::{BufRead, Read};
 use std::process::ExitCode;
-use std::sync::Arc;
+use std::sync::{mpsc, Arc};
 use std::time::Duration;
 
 const USAGE: &str = "\
@@ -30,6 +31,8 @@ options:
                           with --screenshot, W is the image width in points
   --theme <light|dark>    theme for --screenshot (default: light)
   --surface <id>          surface to show (default: the first one created)
+  --follow                with -: read JSON Lines from stdin and apply each
+                          message as it arrives (live updates)
   --allow-dir <dir>       Image files may load from inside <dir> (repeatable);
                           data: URIs always load, network URLs never do
 
@@ -45,6 +48,7 @@ struct ShowArgs {
     theme: Theme,
     surface: Option<String>,
     assets: AssetPolicy,
+    follow: bool,
 }
 
 struct Failure {
@@ -100,6 +104,7 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
                 }
             }
             "--surface" => out.surface = Some(value(arg)?),
+            "--follow" => out.follow = true,
             "--allow-dir" => {
                 out.assets = std::mem::take(&mut out.assets)
                     .allow_dir(value(arg)?)
@@ -113,6 +118,9 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
         }
     }
     out.input = input.ok_or_else(|| fail("USAGE", "missing input file (or - for stdin)"))?;
+    if out.follow && (out.input != "-" || out.screenshot.is_some()) {
+        return Err(fail("USAGE", "--follow reads stdin (-) and opens a window"));
+    }
     Ok(out)
 }
 
@@ -155,8 +163,69 @@ fn runtime_failure(e: ekran_core::RuntimeError) -> Failure {
     }
 }
 
+/// `--follow`: reads JSON Lines from stdin until a surface exists, then
+/// shows it while a thread applies the remaining lines as they arrive.
+fn follow(args: &ShowArgs, options: &WindowOptions) -> Result<(Value, u8), Failure> {
+    let mut lines = std::io::BufReader::new(std::io::stdin()).lines();
+    let mut messages = Vec::new();
+    let session = loop {
+        let Some(line) = lines.next() else {
+            return Err(fail(
+                "PAYLOAD_ERROR",
+                "stdin ended before a surface was created",
+            ));
+        };
+        let line = line.map_err(|e| fail("IO_ERROR", format!("stdin: {e}")))?;
+        if line.trim().is_empty() {
+            continue;
+        }
+        messages.extend(parse_payload(&line).map_err(runtime_failure)?);
+        let creates = messages.iter().any(|m| m.get("createSurface").is_some());
+        let has_root = messages.iter().any(|m| {
+            m["updateComponents"]["components"]
+                .as_array()
+                .is_some_and(|c| c.iter().any(|c| c["id"] == "root"))
+        });
+        if creates && has_root {
+            break Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
+        }
+    };
+    let (updates, updates_rx) = mpsc::channel::<LiveUpdate>();
+    std::thread::spawn(move || {
+        for line in lines {
+            let Ok(line) = line else { break };
+            if line.trim().is_empty() {
+                continue;
+            }
+            let batch = match parse_payload(&line) {
+                Ok(batch) => batch,
+                Err(e) => {
+                    eprintln!("ekran: line ignored: {e}");
+                    continue;
+                }
+            };
+            let (reply, applied) = mpsc::channel();
+            if updates.send((batch, reply)).is_err() {
+                break;
+            }
+            if let Ok(Err(e)) = applied.recv() {
+                eprintln!("ekran: update failed: {e}");
+            }
+        }
+    });
+    let live = Live {
+        updates: updates_rx,
+        actions: None,
+    };
+    let outcome = show_window_live(session, options, live).map_err(|e| fail("WINDOW_ERROR", e))?;
+    Ok((outcome.to_json(), outcome.exit_code() as u8))
+}
+
 /// Runs `show`; returns the JSON result and the exit code.
 fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
+    if args.follow {
+        return follow(args, &window_options(args));
+    }
     let messages = parse_payload(&read_input(&args.input)?).map_err(runtime_failure)?;
     if let Some(path) = &args.screenshot {
         let options = HeadlessOptions {
@@ -171,6 +240,12 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
         return Ok((shot.summary(Some(path)), 0));
     }
     let session = Session::new(&messages, args.surface.as_deref()).map_err(runtime_failure)?;
+    let outcome =
+        show_window(session, &window_options(args)).map_err(|e| fail("WINDOW_ERROR", e))?;
+    Ok((outcome.to_json(), outcome.exit_code() as u8))
+}
+
+fn window_options(args: &ShowArgs) -> WindowOptions {
     let mut options = WindowOptions::default();
     if let Some(title) = &args.title {
         options.title.clone_from(title);
@@ -180,8 +255,7 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
     }
     options.timeout = args.timeout.map(Duration::from_secs_f64);
     options.assets = Arc::new(args.assets.clone());
-    let outcome = show_window(session, &options).map_err(|e| fail("WINDOW_ERROR", e))?;
-    Ok((outcome.to_json(), outcome.exit_code() as u8))
+    options
 }
 
 fn main() -> ExitCode {

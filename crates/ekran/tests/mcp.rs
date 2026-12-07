@@ -73,7 +73,10 @@ fn list_tools_and_screenshot_round_trip() {
         .iter()
         .map(|t| t["name"].as_str().unwrap())
         .collect();
-    assert_eq!(names, ["show", "screenshot", "close"]);
+    assert_eq!(
+        names,
+        ["show", "open", "update", "wait", "screenshot", "close"]
+    );
 
     let shot = &r[&3]["result"];
     assert_eq!(shot["isError"], false, "{shot}");
@@ -142,4 +145,31 @@ fn parse_error_and_unknown_method() {
     assert!(lines
         .iter()
         .any(|v| v["id"] == 9 && v["error"]["code"] == -32601));
+}
+
+#[test]
+fn update_and_wait_need_an_open_window() {
+    let mut requests = init();
+    requests.push(call(2, "update", json!({"messages": approval()})));
+    requests.push(call(3, "wait", json!({"timeout": 1})));
+    requests.push(call(4, "close", json!({})));
+    let r = session(&requests);
+    for id in [2, 3] {
+        let result = &r[&id]["result"];
+        assert_eq!(result["isError"], true, "{result}");
+        assert!(result["content"][0]["text"]
+            .as_str()
+            .unwrap()
+            .contains("call `open` first"));
+    }
+    assert_eq!(r[&4]["result"]["structuredContent"]["closed"], false);
+}
+
+/// An invalid payload is reported before any window opens.
+#[test]
+fn open_with_bad_payload_is_tool_error() {
+    let mut requests = init();
+    requests.push(call(2, "open", json!({"messages": [{"version": "1.0"}]})));
+    let r = session(&requests);
+    assert_eq!(r[&2]["result"]["isError"], true, "{}", r[&2]);
 }

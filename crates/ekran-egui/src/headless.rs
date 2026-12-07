@@ -270,6 +270,11 @@ impl Harness {
         self
     }
 
+    /// Applies more messages to the running session (a live update).
+    pub fn apply(&mut self, messages: &[Value]) -> Result<(), RuntimeError> {
+        self.session.apply(messages)
+    }
+
     /// Runs one frame with `events`.
     pub fn frame(&mut self, events: Vec<egui::Event>) -> (DrawOutput, Option<crate::Outcome>) {
         let (drawn, outcome, _) = self.pass(events);

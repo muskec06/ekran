@@ -1,0 +1,184 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "deploy",
+   "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "deploy",
+   "components": [
+    {
+     "id": "root",
+     "component": "Card",
+     "child": "body"
+    },
+    {
+     "id": "body",
+     "component": "Column",
+     "children": [
+      "title",
+      "status",
+      "divider",
+      "steps",
+      "actions"
+     ]
+    },
+    {
+     "id": "title",
+     "component": "Text",
+     "text": "## Deploying billing-api"
+    },
+    {
+     "id": "status",
+     "component": "Text",
+     "text": {
+      "@path": "/status"
+     }
+    },
+    {
+     "id": "divider",
+     "component": "Divider"
+    },
+    {
+     "id": "steps",
+     "component": "Column",
+     "children": [
+      "step_0",
+      "step_1",
+      "step_2",
+      "step_3"
+     ]
+    },
+    {
+     "id": "step_0",
+     "component": "Row",
+     "justify": "spaceBetween",
+     "children": [
+      "step_0_name",
+      "step_0_state"
+     ]
+    },
+    {
+     "id": "step_0_name",
+     "component": "Text",
+     "text": "Build"
+    },
+    {
+     "id": "step_0_state",
+     "component": "Text",
+     "text": {
+      "@path": "/steps/0"
+     }
+    },
+    {
+     "id": "step_1",
+     "component": "Row",
+     "justify": "spaceBetween",
+     "children": [
+      "step_1_name",
+      "step_1_state"
+     ]
+    },
+    {
+     "id": "step_1_name",
+     "component": "Text",
+     "text": "Run tests"
+    },
+    {
+     "id": "step_1_state",
+     "component": "Text",
+     "text": {
+      "@path": "/steps/1"
+     }
+    },
+    {
+     "id": "step_2",
+     "component": "Row",
+     "justify": "spaceBetween",
+     "children": [
+      "step_2_name",
+      "step_2_state"
+     ]
+    },
+    {
+     "id": "step_2_name",
+     "component": "Text",
+     "text": "Upload image"
+    },
+    {
+     "id": "step_2_state",
+     "component": "Text",
+     "text": {
+      "@path": "/steps/2"
+     }
+    },
+    {
+     "id": "step_3",
+     "component": "Row",
+     "justify": "spaceBetween",
+     "children": [
+      "step_3_name",
+      "step_3_state"
+     ]
+    },
+    {
+     "id": "step_3_name",
+     "component": "Text",
+     "text": "Switch traffic"
+    },
+    {
+     "id": "step_3_state",
+     "component": "Text",
+     "text": {
+      "@path": "/steps/3"
+     }
+    },
+    {
+     "id": "actions",
+     "component": "Row",
+     "justify": "end",
+     "children": [
+      "cancel"
+     ]
+    },
+    {
+     "id": "cancel",
+     "component": "Button",
+     "child": "cancel_label",
+     "action": {
+      "event": {
+       "name": "cancel_deploy",
+       "context": {
+        "service": "billing-api"
+       }
+      }
+     }
+    },
+    {
+     "id": "cancel_label",
+     "component": "Text",
+     "text": "Cancel"
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "deploy",
+   "value": {
+    "status": "Starting…",
+    "steps": [
+     "waiting",
+     "waiting",
+     "waiting",
+     "waiting"
+    ]
+   }
+  }
+ }
+]
