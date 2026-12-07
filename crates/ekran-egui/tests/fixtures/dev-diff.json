@@ -1,0 +1,23 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "diff",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "diff",
+   "components": [
+    {
+     "id": "root",
+     "component": "Diff",
+     "diff": "diff --git a/src/session.rs b/src/session.rs\nindex 3f2a1c0..8b9d4e2 100644\n--- a/src/session.rs\n+++ b/src/session.rs\n@@ -97,7 +97,9 @@ impl Session {\n     pub fn new(messages: &[Value], surface: Option<&str>) -> Result<Self, RuntimeError> {\n-        let mut runtime = A2uiRs::new().unwrap();\n+        let mut runtime = A2uiRs::new()?;\n         runtime.apply_all(messages)?;\n+        // Show the first surface when none is named.\n+        let first = runtime.surface_ids().into_iter().next();\n         let surface = match surface {\n             Some(id) => id.to_owned(),\n\\ No newline at end of file\n",
+     "title": "src/session.rs"
+    }
+   ]
+  }
+ }
+]

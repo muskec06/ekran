@@ -1,0 +1,100 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "chart",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "chart",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "c1",
+      "c2"
+     ]
+    },
+    {
+     "id": "c1",
+     "component": "Chart",
+     "kind": "line",
+     "title": "Test time (s)",
+     "labels": [
+      "Mon",
+      "Tue",
+      "Wed",
+      "Thu",
+      "Fri",
+      "Sat",
+      "Sun"
+     ],
+     "series": [
+      {
+       "name": "linux",
+       "values": [
+        41,
+        38,
+        44,
+        39,
+        52,
+        null,
+        47
+       ]
+      },
+      {
+       "name": "windows",
+       "values": [
+        63,
+        61,
+        70,
+        66,
+        71,
+        69,
+        68
+       ]
+      }
+     ]
+    },
+    {
+     "id": "c2",
+     "component": "Chart",
+     "kind": "bar",
+     "title": "Binary size (MB)",
+     "labels": [
+      "0.1",
+      "0.2",
+      "0.3",
+      "0.4"
+     ],
+     "series": {
+      "@path": "/sizes"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "chart",
+   "value": {
+    "sizes": [
+     {
+      "name": "",
+      "values": [
+       25.0,
+       15.2,
+       15.6,
+       16.2
+      ]
+     }
+    ]
+   }
+  }
+ }
+]

@@ -14,6 +14,8 @@ mod inputs;
 mod media;
 pub mod raster;
 mod session;
+mod textblocks;
+mod tree_chart;
 mod window;
 
 pub use draw::{draw, Activation, DrawOutput};

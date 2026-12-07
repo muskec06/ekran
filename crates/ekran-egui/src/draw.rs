@@ -84,6 +84,10 @@ fn draw_node(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             "Table" => crate::dev::table(ui, node, out),
             "Code" => crate::dev::code(ui, node),
             "Progress" => crate::dev::progress(ui, node),
+            "Diff" => crate::textblocks::diff(ui, node),
+            "Log" => crate::textblocks::log(ui, node),
+            "Tree" => crate::tree_chart::tree(ui, node, out),
+            "Chart" => crate::tree_chart::chart(ui, node),
             other => placeholder(ui, other, out),
         }
     });

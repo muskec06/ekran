@@ -15,3 +15,11 @@
 - Measured: 25.0 → 15.2 MB; headless 49.5 → 48.2 ms; Xvfb first frame 77.8 ms (4-CPU container)
 - Decision: D-022 (no panic abort: catch_unwind; no opt-level s/z: render +24 %/+84 %)
 - Open: size candidates (jsonschema ≈ 3 MiB via a2ui-runtime, embedded fonts) recorded, not done
+
+### 02-image — done (f597e2b)
+- What exists: ekran-core `assets` (`AssetPolicy::allow_dir/load`, `AssetError`), `base64` (moved from ekran, + `decode`); ekran-egui `media` (Image fit/variant, Video poster box, AudioPlayer label box, `set_asset_policy`); `DrawOutput.asset_errors`, `HeadlessOptions.assets`, `WindowOptions.assets`; CLI `show --allow-dir`, `ekran mcp --allow-dir`
+- Next step uses: `Session::ui` unchanged; images are cached per egui context by URL
+- Run: cargo test -p ekran-egui --test snapshots media
+- Measured: gallery 43/43 with zero placeholders (was 30/43); binary 15.59 MB (was 15.22); Xvfb window tests 7/7
+- Decision: D-023 (asset policy)
+- Open: Video/AudioPlayer have no playback; README "Planned usage" still says not implemented (launch step)

@@ -1,0 +1,149 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "review",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "review",
+   "components": [
+    {
+     "id": "root",
+     "component": "Card",
+     "child": "body"
+    },
+    {
+     "id": "body",
+     "component": "Column",
+     "children": [
+      "title",
+      "files",
+      "diff",
+      "log",
+      "actions"
+     ]
+    },
+    {
+     "id": "title",
+     "component": "Text",
+     "text": "## Review: 1 file changed"
+    },
+    {
+     "id": "files",
+     "component": "Tree",
+     "nodes": {
+      "@path": "/files"
+     },
+     "action": {
+      "event": {
+       "name": "open_file",
+       "context": {
+        "path": {
+         "@path": "path"
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "diff",
+     "component": "Diff",
+     "diff": {
+      "@path": "/diff"
+     },
+     "title": "src/session.rs"
+    },
+    {
+     "id": "log",
+     "component": "Log",
+     "lines": {
+      "@path": "/checks"
+     },
+     "tail": 5
+    },
+    {
+     "id": "actions",
+     "component": "Row",
+     "justify": "end",
+     "children": [
+      "reject",
+      "approve"
+     ]
+    },
+    {
+     "id": "reject",
+     "component": "Button",
+     "child": "reject_label",
+     "action": {
+      "event": {
+       "name": "request_changes",
+       "context": {}
+      }
+     }
+    },
+    {
+     "id": "reject_label",
+     "component": "Text",
+     "text": "Request changes"
+    },
+    {
+     "id": "approve",
+     "component": "Button",
+     "variant": "primary",
+     "child": "approve_label",
+     "action": {
+      "event": {
+       "name": "approve_change",
+       "context": {
+        "file": "src/session.rs"
+       }
+      }
+     }
+    },
+    {
+     "id": "approve_label",
+     "component": "Text",
+     "text": "Approve"
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "review",
+   "value": {
+    "files": [
+     {
+      "label": "src",
+      "children": [
+       {
+        "label": "session.rs",
+        "path": "src/session.rs"
+       }
+      ]
+     }
+    ],
+    "diff": "diff --git a/src/session.rs b/src/session.rs\nindex 3f2a1c0..8b9d4e2 100644\n--- a/src/session.rs\n+++ b/src/session.rs\n@@ -97,7 +97,9 @@ impl Session {\n     pub fn new(messages: &[Value], surface: Option<&str>) -> Result<Self, RuntimeError> {\n-        let mut runtime = A2uiRs::new().unwrap();\n+        let mut runtime = A2uiRs::new()?;\n         runtime.apply_all(messages)?;\n+        // Show the first surface when none is named.\n+        let first = runtime.surface_ids().into_iter().next();\n         let surface = match surface {\n             Some(id) => id.to_owned(),\n\\ No newline at end of file\n",
+    "checks": [
+     {
+      "level": "info",
+      "text": "cargo fmt: ok"
+     },
+     {
+      "level": "info",
+      "text": "cargo clippy: ok"
+     },
+     {
+      "level": "info",
+      "text": "cargo test: 83 passed"
+     }
+    ]
+   }
+  }
+ }
+]

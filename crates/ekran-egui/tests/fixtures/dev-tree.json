@@ -1,0 +1,76 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "tree",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "tree",
+   "components": [
+    {
+     "id": "root",
+     "component": "Tree",
+     "nodes": {
+      "@path": "/files"
+     },
+     "action": {
+      "event": {
+       "name": "open_file",
+       "context": {
+        "path": {
+         "@path": "path"
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "tree",
+   "value": {
+    "files": [
+     {
+      "label": "crates",
+      "children": [
+       {
+        "label": "ekran-core",
+        "children": [
+         {
+          "label": "a2ui_rs.rs",
+          "path": "crates/ekran-core/src/a2ui_rs.rs"
+         },
+         {
+          "label": "assets.rs",
+          "path": "crates/ekran-core/src/assets.rs"
+         }
+        ]
+       },
+       {
+        "label": "ekran-egui",
+        "expanded": false,
+        "children": [
+         {
+          "label": "draw.rs",
+          "path": "crates/ekran-egui/src/draw.rs"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "label": "README.md",
+      "path": "README.md"
+     }
+    ]
+   }
+  }
+ }
+]

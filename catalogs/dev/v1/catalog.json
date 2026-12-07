@@ -2,58 +2,239 @@
   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json",
   "protocolVersion": "1.0",
   "title": "Ekran dev catalog",
-  "description": "Components for coding agents: Table, Code, Progress. A surface that uses this catalogId also gets every component of the A2UI v1.0 basic catalog (Ekran derives this catalog from it); this file lists only the additions.",
-  "instructions": "Use Table for rows of records (test results, query output), Code for source or command output, Progress for a task's completion. Bind Table rows to a data-model list with {\"@path\": ...} so a row action's context can use paths relative to the clicked row.",
+  "description": "Components for coding agents: Table, Code, Progress, Diff, Log, Tree, Chart. A surface that uses this catalogId also gets every component of the A2UI v1.0 basic catalog (Ekran derives this catalog from it); this file lists only the additions.",
+  "instructions": "Use Table for rows of records (test results, query output), Code for source or command output, Progress for a task's completion. Bind Table rows to a data-model list with {\"@path\": ...} so a row action's context can use paths relative to the clicked row. Use Diff for a unified diff (git diff output), Log for command or service output with levels, Tree for nested items such as files or a call tree, Chart for a small line or bar chart of numbers.",
   "components": {
     "Table": {
       "type": "object",
       "description": "Rows of records under column headers. Each row is an object; each column shows one of its keys.",
       "properties": {
-        "component": {"const": "Table"},
+        "component": {
+          "const": "Table"
+        },
         "columns": {
           "type": "array",
           "description": "The columns, in order.",
           "items": {
             "type": "object",
             "properties": {
-              "key": {"type": "string", "description": "The row object's key this column shows."},
-              "header": {"type": "string", "description": "The column header (default: the key)."},
-              "align": {"type": "string", "enum": ["start", "center", "end"], "default": "start", "description": "Horizontal alignment of the column's cells; use end for numbers."}
+              "key": {
+                "type": "string",
+                "description": "The row object's key this column shows."
+              },
+              "header": {
+                "type": "string",
+                "description": "The column header (default: the key)."
+              },
+              "align": {
+                "type": "string",
+                "enum": [
+                  "start",
+                  "center",
+                  "end"
+                ],
+                "default": "start",
+                "description": "Horizontal alignment of the column's cells; use end for numbers."
+              }
             },
-            "required": ["key"]
+            "required": [
+              "key"
+            ]
           },
           "minItems": 1
         },
-        "rows": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The rows: an array of objects, usually bound to a data-model list."},
-        "action": {"$ref": "common_types.json#/$defs/Action", "description": "Dispatched when the user clicks a row. Relative paths in its context resolve against the clicked row (when rows is bound to a path)."},
-        "weight": {"$ref": "#/$defs/Weight"}
+        "rows": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "The rows: an array of objects, usually bound to a data-model list."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Dispatched when the user clicks a row. Relative paths in its context resolve against the clicked row (when rows is bound to a path)."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
       },
-      "required": ["component", "columns", "rows"]
+      "required": [
+        "component",
+        "columns",
+        "rows"
+      ]
     },
     "Code": {
       "type": "object",
       "description": "Monospace text such as source code or command output, with line numbers.",
       "properties": {
-        "component": {"const": "Code"},
-        "code": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The text; lines are separated by newlines."},
-        "language": {"type": "string", "description": "A label shown above the code, e.g. rust or shell. No syntax colouring."},
-        "lineNumbers": {"type": "boolean", "default": true, "description": "Show line numbers."},
-        "startLine": {"type": "integer", "minimum": 1, "default": 1, "description": "The number of the first line."},
-        "weight": {"$ref": "#/$defs/Weight"}
+        "component": {
+          "const": "Code"
+        },
+        "code": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "The text; lines are separated by newlines."
+        },
+        "language": {
+          "type": "string",
+          "description": "A label shown above the code, e.g. rust or shell. No syntax colouring."
+        },
+        "lineNumbers": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show line numbers."
+        },
+        "startLine": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 1,
+          "description": "The number of the first line."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
       },
-      "required": ["component", "code"]
+      "required": [
+        "component",
+        "code"
+      ]
     },
     "Progress": {
       "type": "object",
       "description": "A progress bar; without value it shows indeterminate progress.",
       "properties": {
-        "component": {"const": "Progress"},
-        "value": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "Progress so far, from 0 to max. Omit for indeterminate progress."},
-        "max": {"type": "number", "exclusiveMinimum": 0, "default": 1, "description": "The value of complete progress."},
-        "label": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Text shown above the bar."},
-        "weight": {"$ref": "#/$defs/Weight"}
+        "component": {
+          "const": "Progress"
+        },
+        "value": {
+          "$ref": "common_types.json#/$defs/DynamicNumber",
+          "description": "Progress so far, from 0 to max. Omit for indeterminate progress."
+        },
+        "max": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "default": 1,
+          "description": "The value of complete progress."
+        },
+        "label": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Text shown above the bar."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
       },
-      "required": ["component"]
+      "required": [
+        "component"
+      ]
+    },
+    "Diff": {
+      "type": "object",
+      "description": "A unified diff with added and removed lines coloured and old/new line numbers.",
+      "properties": {
+        "component": {
+          "const": "Diff"
+        },
+        "diff": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Unified diff text, e.g. the output of git diff."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Text shown above the diff, e.g. the file name."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "diff"
+      ]
+    },
+    "Log": {
+      "type": "object",
+      "description": "Log lines with levels; shows the last lines when there are many.",
+      "properties": {
+        "component": {
+          "const": "Log"
+        },
+        "lines": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "An array of strings, or of objects {text, level, time}; level is one of debug, info, warn, error."
+        },
+        "tail": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 200,
+          "description": "Show at most this many lines, the most recent ones."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "lines"
+      ]
+    },
+    "Tree": {
+      "type": "object",
+      "description": "Nested items the user can expand and collapse.",
+      "properties": {
+        "component": {
+          "const": "Tree"
+        },
+        "nodes": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "An array of nodes {label, children, expanded}; children is an array of nodes; expanded defaults to true."
+        },
+        "action": {
+          "$ref": "common_types.json#/$defs/Action",
+          "description": "Dispatched when the user clicks a node's label. With nodes bound to a path, relative paths in its context read the clicked node."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "nodes"
+      ]
+    },
+    "Chart": {
+      "type": "object",
+      "description": "A small line or bar chart.",
+      "properties": {
+        "component": {
+          "const": "Chart"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "line",
+            "bar"
+          ],
+          "default": "line",
+          "description": "Line or grouped bar chart."
+        },
+        "series": {
+          "$ref": "common_types.json#/$defs/DynamicValue",
+          "description": "An array of series {name, values}; values is an array of numbers, one per label."
+        },
+        "labels": {
+          "$ref": "common_types.json#/$defs/DynamicStringList",
+          "description": "The x-axis labels."
+        },
+        "title": {
+          "$ref": "common_types.json#/$defs/DynamicString",
+          "description": "Text shown above the chart."
+        },
+        "weight": {
+          "$ref": "#/$defs/Weight"
+        }
+      },
+      "required": [
+        "component",
+        "series"
+      ]
     }
   }
 }

@@ -7,7 +7,8 @@ A custom A2UI v1.0 catalog with components coding agents need often. Its
 https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json
 ```
 
-Use that id in `createSurface` and the surface gets **every basic-catalog
+It adds Table, Code, Progress, Diff, Log, Tree and Chart. Use that id in
+`createSurface` and the surface gets **every basic-catalog
 component and function** plus the components below (Ekran derives the catalog
 from the basic one; `catalogs/dev/v1/catalog.json` lists only the additions).
 Other renderers that do not know this catalog will not draw these components.
@@ -47,7 +48,48 @@ Long lines are clipped, not wrapped.
 Update `value` with `updateDataModel` while the window is open (MCP `update`,
 or `ekran show - --follow`).
 
-## Example
+## Diff
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| `diff` | DynamicString | unified diff text (`git diff` output) |
+| `title` | DynamicString | shown above, e.g. the file name |
+
+Added lines are green, removed lines red; old and new line numbers come from
+the `@@` hunk headers.
+
+## Log
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| `lines` | array of strings or `{text, level?, time?}`, or a binding | `level`: `debug`, `info`, `warn`, `error` (coloured) |
+| `tail` | integer | show only the last N lines, default 200 |
+
+Append lines while the window is open with `updateDataModel` on the bound
+list.
+
+## Tree
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| `nodes` | array of `{label, children?, expanded?}`, or a binding | `expanded` defaults to `true` |
+| `action` | Action | optional; fired when a leaf is clicked. With bound nodes, relative paths in its context read the clicked node (extra fields such as `path` are allowed) |
+
+Nodes with children expand and collapse when clicked.
+
+## Chart
+
+| Property | Type | Notes |
+| --- | --- | --- |
+| `kind` | `line` or `bar` | default `line` |
+| `series` | array of `{name, values}`, or a binding | `values`: numbers, one per label; `null` leaves a gap |
+| `labels` | DynamicStringList | x-axis labels; thinned out when they would overlap |
+| `title` | DynamicString | shown above |
+
+The y axis starts at zero (or below, for negative values) with rounded ticks.
+No zoom or tooltips.
+
+## Examples
 
 `examples/test-results.json`: a failing `cargo test` run with a Progress bar,
 a Table of failed tests (clicking a row returns `open_test` with the test's
@@ -56,3 +98,6 @@ name and file), the panic output in a Code block and a Re-run button.
 ```bash
 ekran show examples/test-results.json
 ```
+
+`examples/code-review.json`: a changed-file Tree, the Diff, a Log of checks
+and Approve / Request changes buttons.

@@ -1,0 +1,80 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "log",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "log",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "l1",
+      "l2"
+     ]
+    },
+    {
+     "id": "l1",
+     "component": "Log",
+     "lines": {
+      "@path": "/lines"
+     }
+    },
+    {
+     "id": "l2",
+     "component": "Log",
+     "lines": [
+      "line 1",
+      "line 2",
+      "line 3",
+      "line 4",
+      "line 5",
+      "line 6",
+      "line 7",
+      "line 8",
+      "line 9",
+      "line 10"
+     ],
+     "tail": 3
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "log",
+   "value": {
+    "lines": [
+     {
+      "time": "12:00:01",
+      "level": "info",
+      "text": "Compiling ekran-core v0.0.1"
+     },
+     {
+      "time": "12:00:04",
+      "level": "debug",
+      "text": "cache hit: a2ui-runtime"
+     },
+     {
+      "time": "12:00:09",
+      "level": "warn",
+      "text": "unused variable: `first`"
+     },
+     {
+      "time": "12:00:12",
+      "level": "error",
+      "text": "test live_update_round_trip ... FAILED"
+     },
+     "plain line without a level"
+    ]
+   }
+  }
+ }
+]
