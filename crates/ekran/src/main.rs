@@ -18,6 +18,8 @@ use std::time::Duration;
 const USAGE: &str = "\
 usage: ekran show <file.json|-> [options]
        ekran mcp [--allow-dir <dir>]...   (MCP server on stdin/stdout)
+       ekran to-express <file.json>      (print a payload as A2UI Express;
+                                          `express` build feature)
        ekran --version
 
 Shows A2UI v1.0 messages in a native window and prints what the user did
@@ -31,6 +33,8 @@ options:
                           with --screenshot, W is the image width in points
   --theme <light|dark>    theme for --screenshot (default: light)
   --surface <id>          surface to show (default: the first one created)
+  --express               the input is A2UI Express, not JSON (needs the
+                          `express` build feature)
   --follow                with -: read JSON Lines from stdin and apply each
                           message as it arrives (live updates)
   --allow-dir <dir>       Image files may load from inside <dir> (repeatable);
@@ -49,6 +53,7 @@ struct ShowArgs {
     surface: Option<String>,
     assets: AssetPolicy,
     follow: bool,
+    express: bool,
 }
 
 struct Failure {
@@ -105,6 +110,7 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
             }
             "--surface" => out.surface = Some(value(arg)?),
             "--follow" => out.follow = true,
+            "--express" => out.express = true,
             "--allow-dir" => {
                 out.assets = std::mem::take(&mut out.assets)
                     .allow_dir(value(arg)?)
@@ -118,6 +124,12 @@ fn parse_show(args: &[String]) -> Result<ShowArgs, Failure> {
         }
     }
     out.input = input.ok_or_else(|| fail("USAGE", "missing input file (or - for stdin)"))?;
+    if out.follow && out.express {
+        return Err(fail(
+            "USAGE",
+            "--follow reads JSON Lines; it does not take --express",
+        ));
+    }
     if out.follow && (out.input != "-" || out.screenshot.is_some()) {
         return Err(fail("USAGE", "--follow reads stdin (-) and opens a window"));
     }
@@ -221,12 +233,52 @@ fn follow(args: &ShowArgs, options: &WindowOptions) -> Result<(Value, u8), Failu
     Ok((outcome.to_json(), outcome.exit_code() as u8))
 }
 
+/// Compiles A2UI Express input to messages.
+#[cfg(feature = "express")]
+fn express(text: &str) -> Result<Vec<Value>, Failure> {
+    ekran_core::express::compile_express(text).map_err(runtime_failure)
+}
+
+#[cfg(not(feature = "express"))]
+fn express(_text: &str) -> Result<Vec<Value>, Failure> {
+    Err(fail(
+        "USAGE",
+        "this ekran was built without the `express` feature",
+    ))
+}
+
+/// `to-express`: prints a JSON payload as Express.
+fn to_express(args: &[String]) -> Result<(Value, u8), Failure> {
+    let [path] = args else {
+        return Err(fail("USAGE", "to-express takes one file (or -)"));
+    };
+    let messages = parse_payload(&read_input(path)?).map_err(runtime_failure)?;
+    #[cfg(feature = "express")]
+    {
+        let text = ekran_core::express::to_express(&messages).map_err(runtime_failure)?;
+        Ok((json!({"express": text}), 0))
+    }
+    #[cfg(not(feature = "express"))]
+    {
+        let _ = messages;
+        Err(fail(
+            "USAGE",
+            "this ekran was built without the `express` feature",
+        ))
+    }
+}
+
 /// Runs `show`; returns the JSON result and the exit code.
 fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
     if args.follow {
         return follow(args, &window_options(args));
     }
-    let messages = parse_payload(&read_input(&args.input)?).map_err(runtime_failure)?;
+    let text = read_input(&args.input)?;
+    let messages = if args.express {
+        express(&text)?
+    } else {
+        parse_payload(&text).map_err(runtime_failure)?
+    };
     if let Some(path) = &args.screenshot {
         let options = HeadlessOptions {
             width: args.size.map_or(480.0, |s| s[0]),
@@ -271,6 +323,7 @@ fn main() -> ExitCode {
             return ExitCode::SUCCESS;
         }
         Some("show") => parse_show(&args[1..]).and_then(|a| show(&a)),
+        Some("to-express") => to_express(&args[1..]),
         Some("mcp") => match parse_mcp(&args[1..]) {
             Ok(assets) => {
                 mcp::serve(Arc::new(assets));

@@ -2,3 +2,8 @@ repository: https://github.com/a2ui-project/a2ui
 commit: aaf3b14ece0688a1818bd968cf2991ed85899d8e
 synced: 2026-12-06
 paths: specification/v1_0/{docs,json,test}, catalogs/basic/v1, LICENSE
+
+# Not vendored; used as a crate (feature `express`, D-026):
+crate: a2ui-express =0.4.2 (Apache-2.0)
+repository: https://github.com/Niach/a2ui-express-compiler-rust
+commit: 7f465f7cd847677160f634a8f64f817b7f73a61c (from the crate's .cargo_vcs_info.json)

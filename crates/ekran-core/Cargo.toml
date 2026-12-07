@@ -10,6 +10,10 @@ rust-version.workspace = true
 a2ui-runtime.workspace = true
 a2ui-catalog-basic.workspace = true
 serde_json.workspace = true
+a2ui-express = { workspace = true, optional = true }
+
+[features]
+express = ["dep:a2ui-express"]
 
 [lints]
 workspace = true

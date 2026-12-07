@@ -51,6 +51,13 @@ fn dev_catalog(basic: &Catalog) -> Result<Catalog, RuntimeError> {
     basic.derive(&derivation).map_err(err)
 }
 
+/// The full dev catalog document (basic components plus the additions), as
+/// other tools such as the Express compiler read it.
+pub fn dev_catalog_document() -> Result<Value, RuntimeError> {
+    let basic = Catalog::parse(a2ui_catalog_basic::CATALOG_JSON, None, None).map_err(err)?;
+    Ok(dev_catalog(&basic)?.to_json())
+}
+
 /// Deepest component nesting [`A2uiRs::tree`] resolves.
 const MAX_TREE_DEPTH: usize = 64;
 

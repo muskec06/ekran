@@ -23,3 +23,11 @@
 - Measured: gallery 43/43 with zero placeholders (was 30/43); binary 15.59 MB (was 15.22); Xvfb window tests 7/7
 - Decision: D-023 (asset policy)
 - Open: Video/AudioPlayer have no playback; README "Planned usage" still says not implemented (launch step)
+
+### 03-live-updates — done (c0e9505)
+- What exists: ekran-egui `show_window_live(session, options, Live {updates, actions})`, `LiveUpdate`, `Session::apply`, `Harness::apply`; MCP tools `open`/`update`/`wait` (mcp.rs `WindowJob`, `LiveHandle`); CLI `show - --follow`; examples/progress.json, progress.jsonl, progress-stream.py
+- Next step uses: `Session::apply(&[Value])` for any message source
+- Run: python3 examples/progress-stream.py | ekran show - --follow
+- Measured: tests 77 (live stream round trip, snapshots progress-running/-done); binary 15.71 MB; Xvfb window tests 13/13 incl. MCP open→update×13→wait→Enter→close and CLI --follow
+- Decision: D-024
+- Open: update latency up to 100 ms (poll); `wait` without timeout blocks until a click or close

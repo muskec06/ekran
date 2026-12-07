@@ -1,0 +1,73 @@
+{
+  "name": "express-size",
+  "date": "2026-12-07",
+  "method": "characters of examples/*.json (compact: json.dumps without spaces) vs examples/*.express (a2ui-express 0.4.2 decompile, root first); tokens = chars/4, an estimate, no tokenizer run",
+  "examples": [
+    {
+      "example": "approve",
+      "chars": {
+        "json_pretty": 2466,
+        "json_compact": 2203,
+        "express": 1099
+      },
+      "tokens_estimate": {
+        "json_pretty": 616,
+        "json_compact": 551,
+        "express": 275
+      },
+      "express_vs_compact_json": 0.501
+    },
+    {
+      "example": "table",
+      "chars": {
+        "json_pretty": 2129,
+        "json_compact": 1887,
+        "express": 958
+      },
+      "tokens_estimate": {
+        "json_pretty": 532,
+        "json_compact": 472,
+        "express": 240
+      },
+      "express_vs_compact_json": 0.492
+    },
+    {
+      "example": "test-results",
+      "chars": {
+        "json_pretty": 2509,
+        "json_compact": 1601,
+        "express": 894
+      },
+      "tokens_estimate": {
+        "json_pretty": 627,
+        "json_compact": 400,
+        "express": 224
+      },
+      "express_vs_compact_json": 0.442
+    },
+    {
+      "example": "code-review",
+      "chars": {
+        "json_pretty": 3046,
+        "json_compact": 2113,
+        "express": 1359
+      },
+      "tokens_estimate": {
+        "json_pretty": 762,
+        "json_compact": 528,
+        "express": 340
+      },
+      "express_vs_compact_json": 0.357
+    }
+  ],
+  "total": {
+    "json_compact": 7804,
+    "express": 4310,
+    "express_vs_compact_json": 0.448
+  },
+  "binary_bytes": {
+    "default": 16303392,
+    "with_express": 16831280,
+    "machine": "Linux x86_64, release profile"
+  }
+}

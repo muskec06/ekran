@@ -22,6 +22,9 @@ run() {
 run fmt cargo fmt --all -- --check
 run clippy cargo clippy --workspace --all-targets --quiet -- -D warnings
 run test cargo test --workspace --quiet
+# The optional A2UI Express input (feature `express`, off by default).
+run clippy-express cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
+run test-express cargo test -p ekran --features express --test express --quiet
 
 if [ "$status" -ne 0 ]; then
   echo "--- failures (full log: $LOG) ---"

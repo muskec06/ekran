@@ -245,7 +245,7 @@ fn messages_schema() -> Value {
 }
 
 fn tools() -> Value {
-    json!([
+    let mut tools = json!([
         {
             "name": "show",
             "title": "Show UI and wait for the user",
@@ -333,7 +333,14 @@ fn tools() -> Value {
     window was open.",
             "inputSchema": {"type": "object", "properties": {}}
         }
-    ])
+    ]);
+    for tool in tools.as_array_mut().into_iter().flatten() {
+        let properties = &mut tool["inputSchema"]["properties"];
+        if properties["messages"].is_object() {
+            format_schema(properties);
+        }
+    }
+    tools
 }
 
 fn tool_error(message: &str) -> Value {
@@ -349,14 +356,40 @@ fn tool_ok(shared: &Shared, value: Value, mut content: Vec<Value>) -> Value {
     result
 }
 
-/// Reads `messages`: an array, `{"messages": [...]}` or a JSON string of either.
+/// Reads `messages`: an array, `{"messages": [...]}` or a JSON string of
+/// either; with `format: "express"`, a string of A2UI Express.
 fn messages(args: &Value) -> Result<Vec<Value>, String> {
     let text = match &args["messages"] {
         Value::Null => return Err("missing argument: messages".into()),
         Value::String(s) => s.clone(),
         other => other.to_string(),
     };
-    parse_payload(&text).map_err(|e| format!("messages: {e}"))
+    match args["format"].as_str() {
+        None | Some("json") => parse_payload(&text).map_err(|e| format!("messages: {e}")),
+        #[cfg(feature = "express")]
+        Some("express") => ekran_core::express::compile_express(&text)
+            .map_err(|e| format!("messages (express): {e}")),
+        Some(other) => Err(format!(
+            "unknown format {other:?}; this server reads {}",
+            if cfg!(feature = "express") {
+                "json or express"
+            } else {
+                "json (built without express)"
+            }
+        )),
+    }
+}
+
+/// The `format` tool argument, listed only when Express is built in.
+fn format_schema(properties: &mut Value) {
+    if cfg!(feature = "express") {
+        properties["format"] = json!({
+            "type": "string",
+            "enum": ["json", "express"],
+            "description": "json (default): messages is A2UI JSON. express: messages is one \
+        A2UI Express block (a string), compiled to A2UI against the basic and dev catalogs."
+        });
+    }
 }
 
 fn tool_show(shared: &Shared, args: &Value) -> Value {

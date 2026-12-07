@@ -74,6 +74,22 @@ Or in a project's `.mcp.json`:
    file, error), and
    take a screenshot first to check it renders, then show it to me."*
 
+## A2UI Express (optional)
+
+Built with `cargo build --release --features express`, Ekran also reads
+[A2UI Express](https://a2ui.org/concepts/inference-formats/), a compact
+notation that compiles to the same A2UI messages: pass `"format": "express"`
+with `messages` as one Express string (MCP), or `--express` (CLI). On the four
+examples it is 36–50 % shorter than compact JSON
+(results/2026-12-07-express-size.json, characters, not tokenizer counts).
+
+```bash
+ekran show examples/approve.express --express
+```
+
+`ekran to-express payload.json` prints a JSON payload as Express. The release
+binaries are built without this feature for now.
+
 ## From the shell
 
 The same functions are available without MCP:

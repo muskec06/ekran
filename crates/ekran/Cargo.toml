@@ -12,5 +12,9 @@ ekran-core = { path = "../ekran-core" }
 ekran-egui = { path = "../ekran-egui" }
 serde_json.workspace = true
 
+[features]
+# A2UI Express input (D-005, D-026): `show --express`, MCP `format: "express"`.
+express = ["ekran-core/express"]
+
 [lints]
 workspace = true

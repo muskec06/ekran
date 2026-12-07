@@ -156,3 +156,20 @@ fn allow_dir_controls_local_images() {
     assert_eq!(bad.status.code(), Some(1));
     std::fs::remove_dir_all(&dir).ok();
 }
+
+#[cfg(not(feature = "express"))]
+#[test]
+fn express_needs_the_feature() {
+    let out = ekran(&[
+        "show",
+        &fixture("approval"),
+        "--express",
+        "--screenshot",
+        "x.png",
+    ]);
+    assert_eq!(out.status.code(), Some(1));
+    assert!(stdout_json(&out)["error"]["message"]
+        .as_str()
+        .unwrap()
+        .contains("express"));
+}

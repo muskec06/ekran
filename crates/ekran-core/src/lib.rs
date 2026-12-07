@@ -8,10 +8,12 @@
 mod a2ui_rs;
 pub mod assets;
 pub mod base64;
+#[cfg(feature = "express")]
+pub mod express;
 mod runtime;
 mod time;
 
-pub use a2ui_rs::{coerce_bool, A2uiRs, DEV_CATALOG_ID, DEV_CATALOG_JSON};
+pub use a2ui_rs::{coerce_bool, dev_catalog_document, A2uiRs, DEV_CATALOG_ID, DEV_CATALOG_JSON};
 pub use assets::{AssetError, AssetPolicy};
 pub use runtime::{CheckFailure, Node, Runtime, RuntimeError};
 

@@ -1,0 +1,27 @@
+surface("approve-migration")
+$/migration/database = "billing (production)"
+$/migration/duration = "about 4 minutes"
+$/migration/id = "2026_12_07_add_invoice_index"
+$/migration/rows = "1,284,330"
+root = Card(body)
+body = Column([head, what, facts, rule, buttons])
+head = Row([warn, title])
+what = Text($/migration/id)
+facts = Column([f_db, f_rows, f_time])
+rule = Divider()
+buttons = Row([reject, approve], "end")
+warn = Icon("warning")
+title = Text("## Run database migration?")
+f_db = Row([l_db, v_db], "spaceBetween")
+f_rows = Row([l_rows, v_rows], "spaceBetween")
+f_time = Row([l_time, v_time], "spaceBetween")
+reject = Button(reject_label, _, Event("reject", {migration: $/migration/id}))
+approve = Button(approve_label, "primary", Event("approve", {migration: $/migration/id, database: $/migration/database}))
+l_db = Text("Database", "caption")
+v_db = Text($/migration/database)
+l_rows = Text("Rows affected", "caption")
+v_rows = Text($/migration/rows)
+l_time = Text("Estimated time", "caption")
+v_time = Text($/migration/duration)
+reject_label = Text("Reject")
+approve_label = Text("Approve")

@@ -1,0 +1,16 @@
+surface("test-run")
+$/done = 79
+$/failed = [{name: "rejects_bad_surface", file: "src/a2ui_rs.rs", ms: 12, status: "failed"}, {name: "live_update_round_trip", file: "tests/live.rs", ms: 1047, status: "failed"}]
+$/output = """thread 'live_update_round_trip' panicked at tests/live.rs:52:9:
+assertion `left == right` failed
+  left: Some("running…")
+ right: Some("done ✓")"""
+root = Card(body)
+body = Column([title, progress, table, code, actions])
+title = Text("## cargo test — 2 failed")
+progress = Progress($/done, 79, "79 of 79 tests ran")
+table = Table([{key: "name", header: "Test"}, {key: "file", header: "File"}, {key: "ms", header: "ms", align: "end"}], $/failed, Event("open_test", {name: $name, file: $file}))
+code = Code($/output, "text", false)
+actions = Row([rerun], "end")
+rerun = Button(rerun_label, "primary", Event("rerun_failed", {count: 2}))
+rerun_label = Text("Re-run failed")

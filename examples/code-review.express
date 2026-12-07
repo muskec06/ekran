@@ -1,0 +1,29 @@
+surface("review")
+$/checks = [{level: "info", text: "cargo fmt: ok"}, {level: "info", text: "cargo clippy: ok"}, {level: "info", text: "cargo test: 83 passed"}]
+$/diff = r"""diff --git a/src/session.rs b/src/session.rs
+index 3f2a1c0..8b9d4e2 100644
+--- a/src/session.rs
++++ b/src/session.rs
+@@ -97,7 +97,9 @@ impl Session {
+     pub fn new(messages: &[Value], surface: Option<&str>) -> Result<Self, RuntimeError> {
+-        let mut runtime = A2uiRs::new().unwrap();
++        let mut runtime = A2uiRs::new()?;
+         runtime.apply_all(messages)?;
++        // Show the first surface when none is named.
++        let first = runtime.surface_ids().into_iter().next();
+         let surface = match surface {
+             Some(id) => id.to_owned(),
+\ No newline at end of file
+"""
+$/files = [{label: "src", children: [{label: "session.rs", path: "src/session.rs"}]}]
+root = Card(body)
+body = Column([title, files, diff, log, actions])
+title = Text("## Review: 1 file changed")
+files = Tree($/files, Event("open_file", {path: $path}))
+diff = Diff($/diff, "src/session.rs")
+log = Log($/checks, 5)
+actions = Row([reject, approve], "end")
+reject = Button(reject_label, _, Event("request_changes", {}))
+approve = Button(approve_label, "primary", Event("approve_change", {file: "src/session.rs"}))
+reject_label = Text("Request changes")
+approve_label = Text("Approve")
