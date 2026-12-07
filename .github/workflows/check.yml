@@ -69,3 +69,30 @@ jobs:
           name: window-linux-xvfb
           path: results/*-window-linux-xvfb.json
           if-no-files-found: ignore
+
+  window-macos:
+    # Real window on the macOS runner (a VM with a logged-in GUI session).
+    # Key presses need an Accessibility grant the runner may not give; such
+    # checks are then recorded as "not measured" (scripts/window_test.py).
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@1.97.0
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: install Quartz bindings
+        run: python -m pip install --quiet pyobjc-framework-Quartz
+      - name: window tests
+        run: python scripts/window_test.py
+      - name: upload result and screen capture
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: window-macos
+          path: |
+            results/*-window-macos.json
+            ${{ runner.temp }}/ekran-macos-window.png
+          if-no-files-found: ignore
+

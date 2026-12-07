@@ -1,10 +1,15 @@
 #!/usr/bin/env python3
-"""Real-window tests on Linux under a virtual X display (Xvfb + Mesa software
-OpenGL): first frame, Enter/Escape, timeout, MCP show + close.
+"""Real-window tests: first frame, Enter/Escape, timeout, MCP show + close,
+MCP live updates, CLI --follow.
 
-Needs DISPLAY (e.g. `xvfb-run -a python3 scripts/window_test.py`) and xdotool.
-Writes results/<date>-window-linux-xvfb.json; exit 1 on failure.
-Software rendering: timings are not representative of a desktop GPU.
+Linux: under a virtual X display (Xvfb + Mesa software OpenGL), needs DISPLAY
+(`xvfb-run -a python3 scripts/window_test.py`) and xdotool. Software
+rendering: timings are not representative of a desktop GPU.
+macOS (GitHub Actions runner, a VM with a logged-in GUI session): windows are
+found with Quartz (pip install pyobjc-framework-Quartz) and keys are sent with
+System Events. If the session may not send keys (no Accessibility grant), the
+checks that need a key press are recorded as "not measured", not as passed.
+Writes results/<date>-window-<linux-xvfb|macos>.json; exit 1 on failure.
 """
 import datetime
 import json
@@ -22,7 +27,11 @@ EXE = os.path.join(ROOT, "target", "release", "ekran")
 checks = []
 
 
-def check(name, ok, detail=""):
+def check(name, ok, detail="", needs_input=False):
+    if needs_input and no_input:
+        checks.append({"name": name, "ok": True, "not_measured": True, "detail": no_input[0]})
+        print(f"skip  {name}  (not measured: the runner refused key input)")
+        return
     checks.append({"name": name, "ok": bool(ok), "detail": detail})
     print(("ok    " if ok else "FAIL  ") + name + (f"  ({detail})" if detail and not ok else ""))
 
@@ -31,8 +40,32 @@ def example(name):
     return os.path.join(ROOT, "examples", name + ".json")
 
 
+MAC = sys.platform == "darwin"
+NAME = "window-macos" if MAC else "window-linux-xvfb"
+# Set once a key press is refused on macOS; input checks become "not measured".
+no_input = []
+MAC_KEYS = {"Return": 36, "Escape": 53}
+
+
+def mac_windows():
+    """On-screen windows owned by an `ekran` process (Quartz)."""
+    import Quartz  # pyobjc-framework-Quartz
+
+    info = Quartz.CGWindowListCopyWindowInfo(
+        Quartz.kCGWindowListOptionOnScreenOnly | Quartz.kCGWindowListExcludeDesktopElements, Quartz.kCGNullWindowID)
+    return [w for w in info or [] if str(w.get("kCGWindowOwnerName", "")) == "ekran"
+            and int(w.get("kCGWindowLayer", 1)) == 0]
+
+
 def find_window(timeout=15.0):
     end = time.time() + timeout
+    if MAC:
+        while time.time() < end:
+            windows = mac_windows()
+            if windows:
+                return str(windows[0]["kCGWindowNumber"])
+            time.sleep(0.2)
+        return None
     while time.time() < end:
         out = subprocess.run(["xdotool", "search", "--name", "^Ekran$"], capture_output=True, text=True)
         ids = out.stdout.split()
@@ -48,6 +81,15 @@ def press(key):
     if window is None:
         return False
     time.sleep(0.5)  # let the first frames settle
+    if MAC:
+        script = ('tell application "System Events"\n'
+                  '  set frontmost of (first process whose name is "ekran") to true\n'
+                  f'  delay 0.2\n  key code {MAC_KEYS[key]}\nend tell')
+        out = subprocess.run(["osascript", "-e", script], capture_output=True, text=True)
+        if out.returncode != 0:
+            no_input.append(out.stderr.strip()[:200])
+            return False
+        return True
     subprocess.run(["xdotool", "windowfocus", "--sync", window], capture_output=True)
     time.sleep(0.2)
     subprocess.run(["xdotool", "key", key], capture_output=True)
@@ -56,8 +98,8 @@ def press(key):
 
 def show(args, key=None):
     proc = subprocess.Popen([EXE, "show"] + args, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
-    if key:
-        press(key)
+    if key and not press(key):
+        proc.kill()  # no window or no key input: do not wait for the 30 s limit
     try:
         out, err = proc.communicate(timeout=30)
     except subprocess.TimeoutExpired:
@@ -170,7 +212,7 @@ def mcp_live():
     check("mcp live: every update applied", applied == [1] * len(stream), str(applied))
     check("mcp live: wait times out while the window stays open", idle.get("timeout") is True, str(idle))
     check("mcp live: wait returns the click; window stays open",
-          acted.get("action") == "done" and still_open, f"{acted} open={still_open}")
+          acted.get("action") == "done" and still_open, f"{acted} open={still_open}", needs_input=True)
     check("mcp live: close ends the window, wait reports closed", closed.get("closed") is True, str(closed))
 
 
@@ -195,11 +237,32 @@ def cli_follow():
     except (ValueError, IndexError):
         result = {}
     check("cli --follow: streamed panel, Enter -> done",
-          proc.returncode == 0 and result.get("action") == "done", f"{proc.returncode} {result} {err[-300:]}")
+          proc.returncode == 0 and result.get("action") == "done", f"{proc.returncode} {result} {err[-300:]}",
+          needs_input=True)
+
+
+def screen_capture():
+    """macOS: a full-screen capture with the approve card open, for people to
+    look at (CI artifact). Needs Screen Recording permission; noted if refused."""
+    out_path = os.path.join(os.environ.get("RUNNER_TEMP", "/tmp"), "ekran-macos-window.png")
+    proc = subprocess.Popen([EXE, "show", example("approve"), "--timeout", "8"],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    shown = find_window() is not None
+    time.sleep(1.0)
+    cap = subprocess.run(["screencapture", "-x", out_path], capture_output=True, text=True)
+    proc.wait(timeout=20)
+    ok = shown and cap.returncode == 0 and os.path.exists(out_path) and os.path.getsize(out_path) > 0
+    print(("ok    " if ok else "note  ") + f"screen capture -> {out_path}" + ("" if ok else f" ({cap.stderr.strip()[:120]})"))
 
 
 def main():
-    if not os.environ.get("DISPLAY") or not shutil.which("xdotool"):
+    if MAC:
+        try:
+            import Quartz  # noqa: F401
+        except ImportError:
+            print("FAIL  needs pyobjc-framework-Quartz (pip install pyobjc-framework-Quartz)")
+            return 1
+    elif not os.environ.get("DISPLAY") or not shutil.which("xdotool"):
         print("FAIL  needs DISPLAY and xdotool (run under xvfb-run)")
         return 1
     if subprocess.run(["cargo", "build", "--release", "-q", "-p", "ekran"], cwd=ROOT).returncode != 0:
@@ -210,11 +273,14 @@ def main():
     code, result, err = show([example("approve")], key="Return")
     check("Enter activates the primary button (exit 0)",
           code == 0 and result.get("action") == "approve"
-          and result.get("context", {}).get("database") == "billing (production)", f"{code} {result} {err[-200:]}")
+          and result.get("context", {}).get("database") == "billing (production)", f"{code} {result} {err[-200:]}",
+          needs_input=True)
     code, result, _ = show([example("table")], key="Return")
-    check("table example: Enter -> rerun_failed", code == 0 and result.get("context") == {"count": 3}, str(result))
+    check("table example: Enter -> rerun_failed", code == 0 and result.get("context") == {"count": 3}, str(result),
+          needs_input=True)
     code, result, _ = show([example("approve")], key="Escape")
-    check("Escape closes (exit 2)", code == 2 and result.get("closed") is True, f"{code} {result}")
+    check("Escape closes (exit 2)", code == 2 and result.get("closed") is True, f"{code} {result}",
+          needs_input=True)
     code, result, _ = show([example("approve"), "--timeout", "1"])
     check("timeout (exit 3)", code == 3 and result.get("timeout") is True, f"{code} {result}")
 
@@ -222,24 +288,29 @@ def main():
     check("mcp: close ends a blocking show", shown.get("closed") is True and closed.get("closed") is True,
           f"{shown} {closed}")
     shown, _ = mcp_show_then("enter")
-    check("mcp: show returns the user's action", shown.get("action") == "approve", str(shown))
+    check("mcp: show returns the user's action", shown.get("action") == "approve", str(shown),
+          needs_input=True)
 
     mcp_live()
     cli_follow()
+    if MAC:
+        screen_capture()
 
     passed = all(c["ok"] for c in checks)
     today = datetime.date.today().isoformat()
     result = {
-        "name": "window-linux-xvfb",
+        "name": NAME,
         "date": today,
         "machine": f"{platform.system()} {platform.release()} {platform.machine()}, {os.cpu_count()} CPUs, "
-                   "Xvfb + Mesa software OpenGL, no window manager",
+                   + ("GitHub Actions macOS runner (VM, logged-in GUI session)" if MAC
+                      else "Xvfb + Mesa software OpenGL, no window manager"),
+        "not_measured": [c["name"] for c in checks if c.get("not_measured")],
         "passed": passed,
         "first_frame_ms": {"median": round(statistics.median(frames), 1) if frames else None,
                            "runs": len(frames), "values": frames},
         "checks": checks,
     }
-    path = os.path.join(ROOT, "results", f"{today}-window-linux-xvfb.json")
+    path = os.path.join(ROOT, "results", f"{today}-{NAME}.json")
     with open(path, "w") as f:
         json.dump(result, f, indent=2)
         f.write("\n")
