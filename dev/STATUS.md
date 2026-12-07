@@ -3,39 +3,39 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-1/09-gate (partial: waiting for the user [SCREEN] check)
-**Report counter:** 2/4 completed steps
-**Last report:** dev/reports/2026-12-07-phase-1-interim-2.md
-**Completed phases:** 0 (gate 2026-12-07)
+**Next step:** phase-2/01-agent-guidance (after the user's gate decision)
+**Report counter:** 0/4 completed steps
+**Last report:** dev/reports/2026-12-07-phase-1-final.md
+**Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
 
 ## Phases
 
 | Phase | Name | Steps | State |
 | --- | --- | --- | --- |
 | 0 | Proof | 8 | done |
-| 1 | Useful | 10 | active |
-| 2 | Launch | — | pending |
+| 1 | Useful | 10 | done |
+| 2 | Launch | 8 | pending (user decision) |
 | 3 | Beyond | — | pending |
 
-## Phase 1
+## Phase 2
+
+Starts only after the user's decision at the Phase 1 gate (continue / change direction / stop).
 
 | Step | State | Commit |
 | --- | --- | --- |
-| 00-xvfb-window-tests (user request, no step file) | done | e573195 |
-| [01-release-profile](steps/phase-1/01-release-profile.md) | done | fb59022 |
-| [02-image](steps/phase-1/02-image.md) | done | f597e2b |
-| [03-live-updates](steps/phase-1/03-live-updates.md) | done | c0e9505 |
-| [04-dev-catalog-a](steps/phase-1/04-dev-catalog-a.md) | done | a234dcc |
-| [05-dev-catalog-b](steps/phase-1/05-dev-catalog-b.md) | done | 3f9e868 |
-| [06-express](steps/phase-1/06-express.md) | done | 7b1da0e |
-| [07-terminal-fallback](steps/phase-1/07-terminal-fallback.md) | done | e5f225b |
-| [08-release](steps/phase-1/08-release.md) | done | fd28adb |
-| [09-gate](steps/phase-1/09-gate.md) | partial | 8bb431a |
+| [01-agent-guidance](steps/phase-2/01-agent-guidance.md) | pending | |
+| [02-measure](steps/phase-2/02-measure.md) | pending | |
+| [03-readme](steps/phase-2/03-readme.md) | pending | |
+| [04-recording](steps/phase-2/04-recording.md) [SCREEN] | pending | |
+| [05-comparison](steps/phase-2/05-comparison.md) | pending | |
+| [06-legal-community](steps/phase-2/06-legal-community.md) | pending | |
+| [07-release](steps/phase-2/07-release.md) | pending | |
+| [08-gate](steps/phase-2/08-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- [SCREEN] 09-gate: install v0.1.0-rc.1 with install.sh/install.ps1, add the MCP server to Claude Code, show the progress example (live) and one dev-catalog example (test-results or code-review) from Claude Code; report what worked. (Tags are pushed by the user: proxy 403.)
+- Phase 1 gate decision: continue to Phase 2 / change direction / stop (report: dev/reports/2026-12-07-phase-1-final.md).
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
@@ -58,8 +58,9 @@ States: pending · partial · done · skipped · deferred
 - Decision: D-028; tags are pushed by the user (proxy 403 on tag push)
 - Open: unsigned binaries (Gatekeeper/SmartScreen from a browser download not tried); Windows ARM64 uses the x86_64 build
 
-### 09-gate — partial (8bb431a)
-- What exists: scripts/gate_phase1.py (components 25/25 over gallery + examples + fixtures with zero placeholders, live test, terminal in-memory + pty, Express round trip, recorded release install), in CI check job on 3 OS
+### 09-gate — done (this push)
+- What exists: scripts/gate_phase1.py (in CI on 3 OS); results/2026-12-07-gate-phase1-user.json; dev/steps/phase-2/01–08; final report
+- Next step uses: Phase 2 step files; agent friction list in the user result file
 - Run: python3 scripts/gate_phase1.py
-- Measured: gate PASS on Linux 10/10, macOS 10/10, Windows 9/9 (no pty) in CI run of 8bb431a; locally 11.6 s
-- Remaining: user [SCREEN] check; then final phase report, Phase 2 step files, phase table to history; user decides continue / change / stop
+- Measured: gate Linux 10/10, macOS 10/10, Windows 9/9 (CI 8bb431a); user on Windows: install.ps1, MCP open→update×10→wait, dev-catalog review window, choice returned
+- Open: macOS real window not tried by the user; Remote Control does not offer the user's folders to cloud sessions

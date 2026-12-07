@@ -55,3 +55,18 @@
 - Measured: Express 36–50 % fewer chars than compact JSON (4 examples, total -45 %; no tokenizer); pixel-identical renders; binary +0.53 MB (16.83 MB)
 - Decision: D-026
 - Open: `--follow` does not take Express (JSON Lines only); upstream's token claim not reproduced
+
+## Phase 1
+
+| Step | State | Commit |
+| --- | --- | --- |
+| 00-xvfb-window-tests (user request, no step file) | done | e573195 |
+| [01-release-profile](steps/phase-1/01-release-profile.md) | done | fb59022 |
+| [02-image](steps/phase-1/02-image.md) | done | f597e2b |
+| [03-live-updates](steps/phase-1/03-live-updates.md) | done | c0e9505 |
+| [04-dev-catalog-a](steps/phase-1/04-dev-catalog-a.md) | done | a234dcc |
+| [05-dev-catalog-b](steps/phase-1/05-dev-catalog-b.md) | done | 3f9e868 |
+| [06-express](steps/phase-1/06-express.md) | done | 7b1da0e |
+| [07-terminal-fallback](steps/phase-1/07-terminal-fallback.md) | done | e5f225b |
+| [08-release](steps/phase-1/08-release.md) | done | fd28adb |
+| [09-gate](steps/phase-1/09-gate.md) | done | (gate push, after 19bc191) |

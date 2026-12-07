@@ -1,0 +1,16 @@
+{
+  "gate": "phase-1",
+  "part": "[SCREEN] user check",
+  "date": "2026-12-07",
+  "machine": "user's Windows PC (DESKTOP-046QRVD), Claude Code local session",
+  "install": "install.ps1 with EKRAN_VERSION=v0.1.0-rc.1: installed 0.1.0-rc.1, added to PATH",
+  "progress_example": "MCP open -> 10 x update (about 1 s apart, plus round trip) -> title changed and Bitti button added -> wait returned action 'bitti' -> window closed",
+  "dev_example": "code review window with Diff, Code (lines 47-59) and Log (6 commits, warn/info levels); user clicked Onayla; choice returned to Claude Code",
+  "agent_friction_reported": [
+    "version must be exactly \"1.0\"; \"v1.0\", \"v0.10\" and a missing field are rejected",
+    "data binding is {\"@path\": ...}; {\"path\": ...} fails validation and \"${/x}\" shows as plain text",
+    "Progress needs the dev catalogId (it is not in the basic catalog)",
+    "Text variant \"h3\" is rejected; only caption/body (headings via markdown)"
+  ],
+  "passed": true
+}
