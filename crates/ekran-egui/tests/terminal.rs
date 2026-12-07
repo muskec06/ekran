@@ -46,6 +46,7 @@ fn approve_by_number_and_close() {
     assert!(outcome.closed, "end of input closes");
 }
 
+#[cfg(unix)]
 #[test]
 fn approve_times_out() {
     let session = Session::new(&load(APPROVE), None).unwrap();

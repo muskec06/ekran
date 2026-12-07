@@ -56,7 +56,10 @@ fn to_express_round_trips() {
             .output()
             .unwrap();
         let value: Value = serde_json::from_slice(&output.stdout).unwrap();
-        let committed = std::fs::read_to_string(example(&format!("{name}.express"))).unwrap();
+        // A Windows checkout may turn LF into CRLF.
+        let committed = std::fs::read_to_string(example(&format!("{name}.express")))
+            .unwrap()
+            .replace("\r\n", "\n");
         assert_eq!(
             value["express"].as_str().unwrap().trim_end(),
             committed.trim_end(),

@@ -148,7 +148,7 @@ def main():
     with open(path, "w") as f:
         json.dump(result, f, indent=2)
         f.write("\n")
-    print(f"gate: {'PASS' if passed else 'FAIL'} ({sum(c['ok'] for c in checks)}/{len(checks)}) -> {os.path.relpath(path, ROOT)}")
+    print(f"gate: {'PASS' if passed else 'FAIL'} ({sum(c['ok'] for c in checks)}/{len(checks)}) -> {path}")
     return 0 if passed else 1
 
 
