@@ -39,3 +39,11 @@
 - Measured: tests 83; binary 16.23 MB (was 15.71; font 414 KB); dev fixtures and example render with zero placeholders; Xvfb window tests 13/13
 - Decision: D-025
 - Open: snapshots not looked at (image budget); headings in 11 older snapshots changed to the bold face; long Code lines clip
+
+### 05-dev-catalog-b — done (3f9e868)
+- What exists: catalog entries Diff, Log, Tree, Chart; ekran-egui `textblocks` (`diff`, `log`, shared monospace `block`), `tree_chart` (`tree` with CollapsingHeader + leaf actions, `chart` line/bar painted, `nice_step`); examples/code-review.json; docs/catalog-dev.md
+- Next step uses: dev catalog complete (7 components); hit ids `tree:<i/j>`, `tree:toggle:<i>`, `table:<i>`
+- Run: cargo test -p ekran-egui --test dev_catalog
+- Measured: tests 87; binary 16.30 MB (was 16.23); all dev components have snapshots (light, some dark); zero placeholders
+- Decision: no plotting crate (chart painted in ~150 lines, +75 KB)
+- Open: snapshots not looked at (image budget); Chart has no zoom/tooltips, Code/Diff/Log clip long lines
