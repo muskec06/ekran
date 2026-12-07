@@ -31,3 +31,11 @@
 - Measured: release binary 24.5 MB (17.9 MB stripped), `--screenshot` 52 ms, 4 vCPU Xeon (results/2026-12-06-cli-binary.json); window not run (no display).
 - Decision: D-013 (eframe glow, std arg parsing), D-014 (CLI JSON/exit-code contract).
 - Open: binary size (release profile untuned); window focus/on-top only via `Focus` command, untested until 07-gate.
+
+### 05-mcp-server — done (b45645b)
+- What exists: `crates/ekran/src/mcp.rs` (`serve()`: JSON-RPC over stdio; tools `show`, `screenshot`, `close`); `base64.rs`; lib `ekran_egui::screenshot(&msgs, surface, &opts) -> Screenshot` (shared by CLI and MCP); `WindowOptions.close` signal; `Runtime::apply_all` errors prefixed `messages[i]:`; `docs/claude-code.md`.
+- Next step uses: new input components draw in `ekran-egui/src/draw.rs` and write back via `Runtime::write(surface, scope, path, value)` (Session needs `&mut` runtime access for that).
+- Run: `cargo test -p ekran --test mcp`
+- Measured: nothing new.
+- Decision: D-015 (own JSON-RPC loop, no rmcp), D-016 (main-thread request loop; `close` from reader thread).
+- Open: `show` over MCP untested with a real window (07-gate); `close` answers before queued requests (by design).

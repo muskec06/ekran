@@ -30,24 +30,16 @@ Rules: CLAUDE.md → "Session rules".
 | [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
 | [06a-inputs](steps/phase-0/06a-inputs.md) | done | 9f94aab |
 | [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | done | 5fbc94b |
-| [07-gate](steps/phase-0/07-gate.md) | pending | |
+| [07-gate](steps/phase-0/07-gate.md) | partial (waiting on user) | 432ab2e |
 
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- Nothing until 07-gate.
+- 07-gate [SCREEN]: user runs dev/reports/2026-12-07-phase-0-gate-instructions.md (binaries from Actions run 47758807806) and reports back.
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 05-mcp-server — done (b45645b)
-- What exists: `crates/ekran/src/mcp.rs` (`serve()`: JSON-RPC over stdio; tools `show`, `screenshot`, `close`); `base64.rs`; lib `ekran_egui::screenshot(&msgs, surface, &opts) -> Screenshot` (shared by CLI and MCP); `WindowOptions.close` signal; `Runtime::apply_all` errors prefixed `messages[i]:`; `docs/claude-code.md`.
-- Next step uses: new input components draw in `ekran-egui/src/draw.rs` and write back via `Runtime::write(surface, scope, path, value)` (Session needs `&mut` runtime access for that).
-- Run: `cargo test -p ekran --test mcp`
-- Measured: nothing new.
-- Decision: D-015 (own JSON-RPC loop, no rmcp), D-016 (main-thread request loop; `close` from reader thread).
-- Open: `show` over MCP untested with a real window (07-gate); `close` answers before queued requests (by design).
 
 ### 06a-inputs — done (9f94aab)
 - What exists: `ekran-egui/src/inputs.rs` (TextField, CheckBox, ChoicePicker, Slider, DateTimeInput as ISO text); `Node.bindings` (prop → pointer), `Node.check_failures` + `has_check_errors()`, `ekran_core::coerce_bool`; `DrawOutput.writes/default_button/multiline_focused`; Session applies writes then dispatches; `Harness::{type_text, key, value}`; `tests/forms.rs`.
@@ -64,4 +56,11 @@ States: pending · partial · done · skipped · deferred
 - Measured: gallery 30/43 with zero placeholders; the other 13 lack only Image (and AudioPlayer once), out of Phase 0 scope.
 - Decision: D-018 (Modal trigger opens only; Esc closes Modal before window).
 - Open: modal-open snapshot checked numerically only (backdrop brightness), not by eye.
+
+### 07-gate — partial (432ab2e)
+- What exists: `examples/{table,approve}.json` (+ snapshots `gate-*`); `scripts/gate_phase0.py` (headless examples, CLI contract, MCP round trip, snapshot tests → `results/<date>-gate-phase0-<os>.json`, runs in CI on 3 OS); `scripts/measure.sh` (size, headless ms, window first frame via `EKRAN_MEASURE_FIRST_FRAME=1`); `.github/workflows/binaries.yml` (release artifacts per OS); Row spaceBetween: last column right-aligned.
+- Next step uses: the user's report (OS, window, JSON line, Claude Code result, `first_frame_ms`).
+- Run: `python3 scripts/gate_phase0.py`
+- Measured: gate 12/12 on Linux (and CI 3 OS); release 25.0 MB / 18.3 MB stripped, headless screenshot median 48.6 ms of 5, 4 vCPU (results/2026-12-07-measure-linux.json); window not measured here.
+- Remaining: user [SCREEN] check; then final report (Turkish), Phase 1 step files, STATUS table, continue/change/stop decision in DECISIONS.md.
 
