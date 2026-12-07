@@ -25,6 +25,12 @@ jobs:
       - name: check
         shell: bash
         run: bash scripts/check.sh || { cat "${TMPDIR:-/tmp}/ekran-check.log"; exit 1; }
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: gate (phase 0, headless part)
+        shell: bash
+        run: python scripts/gate_phase0.py
       - name: upload snapshot diffs
         if: failure()
         uses: actions/upload-artifact@v4

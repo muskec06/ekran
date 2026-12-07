@@ -155,6 +155,7 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
 }
 
 fn main() -> ExitCode {
+    ekran_egui::mark_process_start();
     let args: Vec<String> = std::env::args().skip(1).collect();
     let result = match args.first().map(String::as_str) {
         Some("--version" | "-V" | "version") => {

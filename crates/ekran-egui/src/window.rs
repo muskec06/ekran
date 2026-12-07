@@ -8,6 +8,14 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+static PROCESS_START: std::sync::OnceLock<Instant> = std::sync::OnceLock::new();
+
+/// Records the process start time; call first thing in `main` so that
+/// `EKRAN_MEASURE_FIRST_FRAME=1` reports time from start to first frame.
+pub fn mark_process_start() {
+    let _ = PROCESS_START.set(Instant::now());
+}
+
 /// Options for [`show_window`].
 #[derive(Debug, Clone)]
 pub struct WindowOptions {
@@ -50,6 +58,8 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
     let close = options.close.clone();
     let mut session = session;
     let mut first = true;
+    let measure = std::env::var_os("EKRAN_MEASURE_FIRST_FRAME").is_some_and(|v| v == "1");
+    let mut frames = 0u32;
     let sink = Rc::clone(&result);
     eframe::run_ui_native(&options.title, native, move |ui, _frame| {
         let ctx = ui.ctx().clone();
@@ -58,6 +68,19 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
             ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
         }
         let mut done = None;
+        frames += 1;
+        // The first frame is on screen once the second update starts.
+        if measure && frames == 2 {
+            let start = PROCESS_START.get().copied().unwrap_or_else(Instant::now);
+            eprintln!(
+                "{{\"first_frame_ms\":{:.1}}}",
+                start.elapsed().as_secs_f64() * 1000.0
+            );
+            done = Some(Outcome::closed(session.surface()));
+        }
+        if measure && frames == 1 {
+            ctx.request_repaint();
+        }
         let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
         if let Some(close) = &close {
             if close.swap(false, Ordering::SeqCst) {

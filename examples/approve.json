@@ -1,0 +1,29 @@
+[
+ {"version": "1.0", "createSurface": {"surfaceId": "approve-migration", "catalogId": "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}},
+ {"version": "1.0", "updateDataModel": {"surfaceId": "approve-migration", "value": {
+  "migration": {"id": "2026_12_07_add_invoice_index", "database": "billing (production)", "rows": "1,284,330", "duration": "about 4 minutes"}}}},
+ {"version": "1.0", "updateComponents": {"surfaceId": "approve-migration", "components": [
+  {"id": "root", "component": "Card", "child": "body"},
+  {"id": "body", "component": "Column", "children": ["head", "what", "facts", "rule", "buttons"]},
+  {"id": "head", "component": "Row", "children": ["warn", "title"]},
+  {"id": "warn", "component": "Icon", "name": "warning"},
+  {"id": "title", "component": "Text", "text": "## Run database migration?"},
+  {"id": "what", "component": "Text", "text": {"@path": "/migration/id"}},
+  {"id": "facts", "component": "Column", "children": ["f_db", "f_rows", "f_time"]},
+  {"id": "f_db", "component": "Row", "justify": "spaceBetween", "children": ["l_db", "v_db"]},
+  {"id": "l_db", "component": "Text", "variant": "caption", "text": "Database"},
+  {"id": "v_db", "component": "Text", "text": {"@path": "/migration/database"}},
+  {"id": "f_rows", "component": "Row", "justify": "spaceBetween", "children": ["l_rows", "v_rows"]},
+  {"id": "l_rows", "component": "Text", "variant": "caption", "text": "Rows affected"},
+  {"id": "v_rows", "component": "Text", "text": {"@path": "/migration/rows"}},
+  {"id": "f_time", "component": "Row", "justify": "spaceBetween", "children": ["l_time", "v_time"]},
+  {"id": "l_time", "component": "Text", "variant": "caption", "text": "Estimated time"},
+  {"id": "v_time", "component": "Text", "text": {"@path": "/migration/duration"}},
+  {"id": "rule", "component": "Divider"},
+  {"id": "buttons", "component": "Row", "justify": "end", "children": ["reject", "approve"]},
+  {"id": "reject", "component": "Button", "child": "reject_label", "action": {"event": {"name": "reject", "context": {"migration": {"@path": "/migration/id"}}}}},
+  {"id": "reject_label", "component": "Text", "text": "Reject"},
+  {"id": "approve", "component": "Button", "variant": "primary", "child": "approve_label", "action": {"event": {"name": "approve", "context": {"migration": {"@path": "/migration/id"}, "database": {"@path": "/migration/database"}}}}},
+  {"id": "approve_label", "component": "Text", "text": "Approve"}
+ ]}}
+]

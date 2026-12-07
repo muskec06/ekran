@@ -111,19 +111,17 @@ fn row(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
         Some("spaceBetween" | "spaceAround" | "spaceEvenly")
     );
     if spread && node.children.len() > 1 {
-        // First child at the start, last at the end, others centred.
+        // Equal columns: the last child is right-aligned, the others start
+        // at their column's left edge (reads as a table grid).
         let n = node.children.len();
         ui.columns(n, |cols| {
             for (i, (col, child)) in cols.iter_mut().zip(&node.children).enumerate() {
-                let main = if i == 0 {
-                    Align::Min
-                } else if i == n - 1 {
-                    Align::Max
-                } else {
-                    Align::Center
-                };
                 let initial = egui::vec2(col.available_width(), col.spacing().interact_size.y);
-                let layout = Layout::left_to_right(align).with_main_align(main);
+                let layout = if i == n - 1 {
+                    Layout::right_to_left(align)
+                } else {
+                    Layout::left_to_right(align)
+                };
                 col.allocate_ui_with_layout(initial, layout, |ui| draw_node(ui, child, out));
             }
         });

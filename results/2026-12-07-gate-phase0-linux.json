@@ -1,0 +1,69 @@
+{
+  "name": "gate-phase0",
+  "date": "2026-12-07",
+  "machine": "Linux 6.18.44-fc-v1252 x86_64, python 3.13.18",
+  "passed": true,
+  "checks": [
+    {
+      "name": "example table: headless render",
+      "ok": true,
+      "detail": "{\"height\":489,\"placeholders\":[],\"screenshot\":\"/tmp/tmpycdvcpbr/table.png\",\"surface\":\"failing-tests\",\"width\":960}"
+    },
+    {
+      "name": "example approve: headless render",
+      "ok": true,
+      "detail": "{\"height\":410,\"placeholders\":[],\"screenshot\":\"/tmp/tmpycdvcpbr/approve.png\",\"surface\":\"approve-migration\",\"width\":960}"
+    },
+    {
+      "name": "cli: missing file -> exit 1 + JSON error",
+      "ok": true,
+      "detail": "{\"error\":{\"code\":\"IO_ERROR\",\"message\":\"/home/user/ekran/no-such-file.json: No such file or directory (os error 2)\"}}\n"
+    },
+    {
+      "name": "cli: usage error -> exit 1",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "cli: --version",
+      "ok": true,
+      "detail": "ekran 0.0.1\n"
+    },
+    {
+      "name": "cli: payload from stdin",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcp: initialize",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "mcp: tools/list",
+      "ok": true,
+      "detail": "['show', 'screenshot', 'close']"
+    },
+    {
+      "name": "mcp: screenshot table",
+      "ok": true,
+      "detail": "{\"content\": [{\"text\": \"{\\\"height\\\":489,\\\"placeholders\\\":[],\\\"surface\\\":\\\"failing-tests\\\",\\\"width\\\":960}\", \"type\": \"text\"}, {\"data\": \"iVBORw0KGgoAAAANSUhEUgAAA8AAAAHpCAIAAADCiMIbAACDaElEQVR42u3dB3gU5d7"
+    },
+    {
+      "name": "mcp: screenshot approve",
+      "ok": true,
+      "detail": "{\"content\": [{\"text\": \"{\\\"height\\\":410,\\\"placeholders\\\":[],\\\"surface\\\":\\\"approve-migration\\\",\\\"width\\\":960}\", \"type\": \"text\"}, {\"data\": \"iVBORw0KGgoAAAANSUhEUgAAA8AAAAGaCAIAAABPPr10AAB70UlEQVR42u3dB1g"
+    },
+    {
+      "name": "mcp: bad payload -> tool error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "snapshot tests",
+      "ok": true,
+      "detail": "running 28 tests\n............................\ntest result: ok. 28 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.57s"
+    }
+  ],
+  "real_window": "checked by the user on their machine ([SCREEN])"
+}

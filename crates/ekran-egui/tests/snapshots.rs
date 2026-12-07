@@ -28,6 +28,11 @@ fn example(name: &str) -> Vec<Value> {
     doc["messages"].as_array().unwrap().clone()
 }
 
+fn project_example(name: &str) -> Vec<Value> {
+    let path = root().join(format!("examples/{name}.json"));
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
 fn check(name: &str, messages: &[Value], theme: Theme) {
     let options = HeadlessOptions {
         theme,
@@ -116,6 +121,18 @@ snapshot!(
     modal_closed,
     "modal-closed",
     fixture("modal-form"),
+    Theme::Light
+);
+snapshot!(
+    gate_table,
+    "gate-table",
+    project_example("table"),
+    Theme::Light
+);
+snapshot!(
+    gate_approve,
+    "gate-approve",
+    project_example("approve"),
     Theme::Light
 );
 snapshot!(card_dark, "card-dark", fixture("card"), Theme::Dark);
