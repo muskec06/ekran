@@ -31,6 +31,18 @@ def fail(message):
     print("FAIL  " + message)
 
 
+def find_bash():
+    """bash to run blocks with. On Windows `bash` on PATH is often WSL's
+    (System32), which has no distribution on CI: prefer Git Bash."""
+    if os.name != "nt":
+        return "bash"
+    for candidate in (os.environ.get("EKRAN_BASH", ""),
+                      os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "Git", "bin", "bash.exe")):
+        if candidate and os.path.exists(candidate):
+            return candidate
+    return "bash"
+
+
 def blocks(path):
     """(line number, language, marker line, code) for each fenced block."""
     lines = open(path, encoding="utf-8").read().split("\n")
@@ -57,6 +69,7 @@ def main():
     env = dict(os.environ, PATH=BIN_DIR + os.pathsep + os.environ.get("PATH", ""))
     files = [os.path.join(ROOT, "README.md")] + sorted(
         os.path.join(ROOT, "docs", f) for f in os.listdir(os.path.join(ROOT, "docs")) if f.endswith(".md"))
+    bash = find_bash()
     ran = skipped = 0
     for path in files:
         name = os.path.relpath(path, ROOT)
@@ -74,7 +87,7 @@ def main():
             if lang == "powershell":
                 fail(f"{name}:{line}: powershell blocks can only be skipped")
                 continue
-            r = subprocess.run(["bash", "-c", code], cwd=ROOT, env=env, capture_output=True, text=True,
+            r = subprocess.run([bash, "-c", code], cwd=ROOT, env=env, capture_output=True, text=True,
                                timeout=120)
             ran += 1
             if r.returncode != expect:
