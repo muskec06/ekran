@@ -3,7 +3,6 @@
 
 use ekran_egui::{parse_payload, show_terminal, Outcome, Session, TerminalOptions};
 use serde_json::{json, Value};
-use std::time::Duration;
 
 fn load(path: &str) -> Vec<Value> {
     let full = format!("{}/{path}", env!("CARGO_MANIFEST_DIR"));
@@ -53,7 +52,7 @@ fn approve_times_out() {
     let (_keep, reader) = std::os::unix::net::UnixStream::pair().unwrap();
     let input = Box::new(std::io::BufReader::new(reader));
     let options = TerminalOptions {
-        timeout: Some(Duration::from_millis(100)),
+        timeout: Some(std::time::Duration::from_millis(100)),
         ..Default::default()
     };
     let outcome = show_terminal(session, input, &mut Vec::new(), &options).unwrap();
