@@ -23,3 +23,11 @@
 - Measured: gallery 22/43 with zero placeholders; snapshots identical within tolerance on ubuntu/macos/windows CI; tests 117 s → 0.7 s (results/2026-12-06-snapshot-tests.json). Visual check (contact-card, button): layout, text, icons, card border correct; primary button contrast fixed after.
 - Decision: D-010 (own CPU rasterizer, no GPU/kittest), D-011 (egui =0.38.0 + monochrome emoji fonts for icons), D-012 (dev opt-level).
 - Open: Row/Column `justify`/`weight` approximated (spaceBetween via columns); Markdown only headings/bold; CI clippy is newer than local 1.97 (pin toolchain?).
+
+### 04-window-and-cli — done (4e364df)
+- What exists: `ekran-egui` `Session::new(&msgs, surface)` + `Session::ui(ui) -> (DrawOutput, Option<Outcome>)`; `Outcome {surface, action, context, message, closed, timeout}` (`to_json`, `exit_code`); `show_window(session, &WindowOptions)` (eframe/glow, Esc closes, timeout); `Harness::click(id)`; `parse_payload`; `ekran` CLI `show <file|-> [--screenshot --timeout --title --size --theme --surface]`.
+- Next step uses: MCP tool calls `parse_payload` → `Session::new` → `show_window` (main thread on macOS!) or `render_messages`+`encode_png` for screenshots; result `Outcome::to_json()`.
+- Run: `cargo run -p ekran -- show crates/ekran-egui/tests/fixtures/approval.json --screenshot /tmp/a.png`
+- Measured: release binary 24.5 MB (17.9 MB stripped), `--screenshot` 52 ms, 4 vCPU Xeon (results/2026-12-06-cli-binary.json); window not run (no display).
+- Decision: D-013 (eframe glow, std arg parsing), D-014 (CLI JSON/exit-code contract).
+- Open: binary size (release profile untuned); window focus/on-top only via `Focus` command, untested until 07-gate.

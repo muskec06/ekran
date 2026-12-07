@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/06b-tabs-modal
-**Report counter:** 2/4 completed steps
+**Next step:** phase-0/07-gate
+**Report counter:** 3/4 completed steps
 **Last report:** dev/reports/2026-12-06-phase-0-interim.md
 **Completed phases:** none
 
@@ -29,7 +29,7 @@ Rules: CLAUDE.md → "Session rules".
 | [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
 | [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
 | [06a-inputs](steps/phase-0/06a-inputs.md) | done | 9f94aab |
-| [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | pending | |
+| [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | done | 5fbc94b |
 | [07-gate](steps/phase-0/07-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
@@ -40,14 +40,6 @@ States: pending · partial · done · skipped · deferred
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 04-window-and-cli — done (4e364df)
-- What exists: `ekran-egui` `Session::new(&msgs, surface)` + `Session::ui(ui) -> (DrawOutput, Option<Outcome>)`; `Outcome {surface, action, context, message, closed, timeout}` (`to_json`, `exit_code`); `show_window(session, &WindowOptions)` (eframe/glow, Esc closes, timeout); `Harness::click(id)`; `parse_payload`; `ekran` CLI `show <file|-> [--screenshot --timeout --title --size --theme --surface]`.
-- Next step uses: MCP tool calls `parse_payload` → `Session::new` → `show_window` (main thread on macOS!) or `render_messages`+`encode_png` for screenshots; result `Outcome::to_json()`.
-- Run: `cargo run -p ekran -- show crates/ekran-egui/tests/fixtures/approval.json --screenshot /tmp/a.png`
-- Measured: release binary 24.5 MB (17.9 MB stripped), `--screenshot` 52 ms, 4 vCPU Xeon (results/2026-12-06-cli-binary.json); window not run (no display).
-- Decision: D-013 (eframe glow, std arg parsing), D-014 (CLI JSON/exit-code contract).
-- Open: binary size (release profile untuned); window focus/on-top only via `Focus` command, untested until 07-gate.
 
 ### 05-mcp-server — done (b45645b)
 - What exists: `crates/ekran/src/mcp.rs` (`serve()`: JSON-RPC over stdio; tools `show`, `screenshot`, `close`); `base64.rs`; lib `ekran_egui::screenshot(&msgs, surface, &opts) -> Screenshot` (shared by CLI and MCP); `WindowOptions.close` signal; `Runtime::apply_all` errors prefixed `messages[i]:`; `docs/claude-code.md`.
@@ -64,4 +56,12 @@ States: pending · partial · done · skipped · deferred
 - Measured: gallery 29/43 with zero placeholders (was 22); order-form and vendored login-form round-trip in tests.
 - Decision: D-017 (field errors after first edit; button disabled by its own checks; Enter → first enabled primary button). Step 06 split into 06a/06b.
 - Open: no date/time picker widget (text input); Slider drag not covered by a test.
+
+### 06b-tabs-modal — done (5fbc94b)
+- What exists: core resolves Tabs `tabs[].child` and Modal `trigger`/`content` into `Node.children`; draw.rs `tabs()` (selection in egui memory, hits `<id>:<index>`), `modal()` (egui::Modal, hits `<id>:close`), `DrawOutput.modal_open`; window Esc closes Modal first; `Harness::{with_screen_height, screenshot}`.
+- Next step uses: `ekran show <file>` / `ekran mcp` as they are; gate script drives CLI `--screenshot` + MCP `screenshot`, and prepares one [SCREEN] command for the user.
+- Run: `cargo test -p ekran-egui --test interaction`
+- Measured: gallery 30/43 with zero placeholders; the other 13 lack only Image (and AudioPlayer once), out of Phase 0 scope.
+- Decision: D-018 (Modal trigger opens only; Esc closes Modal before window).
+- Open: modal-open snapshot checked numerically only (backdrop brightness), not by eye.
 
