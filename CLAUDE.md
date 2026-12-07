@@ -128,6 +128,6 @@ Before stopping because context is running out or a problem cannot be solved:
   (public project), except dev/reports/, which are for the user and in Turkish.
 
 ## Current phase
-Phase 0 — Proof. Goal: from Claude Code, one MCP call shows a table and an approval
-card in a native window on the user's machine and returns the user's choice;
-headless snapshot tests are green on Linux, macOS and Windows.
+Phase 1 — Useful. Steps and goal: dev/steps/phase-1/ and the gate in
+dev/steps/phase-1/09-gate.md. Real windows on Linux are tested headlessly with
+`xvfb-run -a python3 scripts/window_test.py` (D-021).

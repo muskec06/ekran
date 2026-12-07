@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-1/01-release-profile (after the user's gate decision)
-**Report counter:** 0/4 completed steps
+**Next step:** phase-1/01-release-profile
+**Report counter:** 1/4 completed steps
 **Last report:** dev/reports/2026-12-07-phase-0-final.md
 **Completed phases:** 0 (gate 2026-12-07)
 
@@ -13,16 +13,15 @@ Rules: CLAUDE.md → "Session rules".
 | Phase | Name | Steps | State |
 | --- | --- | --- | --- |
 | 0 | Proof | 8 | done |
-| 1 | Useful | 9 | proposed |
+| 1 | Useful | 10 | active |
 | 2 | Launch | — | pending |
 | 3 | Beyond | — | pending |
 
 ## Phase 1
 
-**Awaiting the user's gate decision (continue / change direction / stop).**
-
 | Step | State | Commit |
 | --- | --- | --- |
+| 00-xvfb-window-tests (user request, no step file) | done | (this push) |
 | [01-release-profile](steps/phase-1/01-release-profile.md) | pending | |
 | [02-image](steps/phase-1/02-image.md) | pending | |
 | [03-live-updates](steps/phase-1/03-live-updates.md) | pending | |
@@ -36,19 +35,11 @@ Rules: CLAUDE.md → "Session rules".
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- Phase 0 gate decision: continue / change direction / stop (dev/reports/2026-12-07-phase-0-final.md).
+- Nothing.
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 
 ## Handoff notes (last 3)
-
-### 06a-inputs — done (9f94aab)
-- What exists: `ekran-egui/src/inputs.rs` (TextField, CheckBox, ChoicePicker, Slider, DateTimeInput as ISO text); `Node.bindings` (prop → pointer), `Node.check_failures` + `has_check_errors()`, `ekran_core::coerce_bool`; `DrawOutput.writes/default_button/multiline_focused`; Session applies writes then dispatches; `Harness::{type_text, key, value}`; `tests/forms.rs`.
-- Next step uses: `A2uiRs::node` children resolution (add Tabs `tabs[].child`, Modal `trigger`/`content`); `draw_node` match in draw.rs.
-- Run: `cargo test -p ekran-egui --test forms`
-- Measured: gallery 29/43 with zero placeholders (was 22); order-form and vendored login-form round-trip in tests.
-- Decision: D-017 (field errors after first edit; button disabled by its own checks; Enter → first enabled primary button). Step 06 split into 06a/06b.
-- Open: no date/time picker widget (text input); Slider drag not covered by a test.
 
 ### 06b-tabs-modal — done (5fbc94b)
 - What exists: core resolves Tabs `tabs[].child` and Modal `trigger`/`content` into `Node.children`; draw.rs `tabs()` (selection in egui memory, hits `<id>:<index>`), `modal()` (egui::Modal, hits `<id>:close`), `DrawOutput.modal_open`; window Esc closes Modal first; `Harness::{with_screen_height, screenshot}`.
@@ -65,3 +56,11 @@ States: pending · partial · done · skipped · deferred
 - Measured: gate 12/12 (CI 3 OS); user on Windows: CLI approve JSON correct; MCP table → rerun_failed {count:3}, approve → reject {migration}.
 - Decision: D-019 (gate passed). Phase 0 table moved to dev/history/phase-0.md.
 - Open: window first_frame_ms, focus and DPI on the user's machine not reported; macOS/Linux windows untested.
+
+### 00-xvfb-window-tests — done (this push)
+- What exists: scripts/window_test.py (Enter/Escape/timeout/MCP close+action, first frame), CI job `window-linux`; window.rs `show_window` turns window-system panics into `Err` (catch_unwind)
+- Next step uses: `xvfb-run -a python3 scripts/window_test.py` after any window change
+- Run: xvfb-run -a python3 scripts/window_test.py
+- Measured: first frame median 89.1 ms (5 runs), release, Xvfb + Mesa software GL, 4-CPU container; 7/7 checks pass
+- Decision: D-020 (Phase 1 continues), D-021 (Xvfb window tests)
+- Open: macOS/Windows real windows and GPU/DPI still checked by the user only

@@ -1,0 +1,54 @@
+{
+  "name": "window-linux-xvfb",
+  "date": "2026-12-07",
+  "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs, Xvfb + Mesa software OpenGL, no window manager",
+  "passed": true,
+  "first_frame_ms": {
+    "median": 89.1,
+    "runs": 5,
+    "values": [
+      81.7,
+      97.1,
+      87.3,
+      94.6,
+      89.1
+    ]
+  },
+  "checks": [
+    {
+      "name": "window opens and paints a first frame",
+      "ok": true,
+      "detail": "5/5"
+    },
+    {
+      "name": "Enter activates the primary button (exit 0)",
+      "ok": true,
+      "detail": "0 {'action': 'approve', 'closed': False, 'context': {'database': 'billing (production)', 'migration': '2026_12_07_add_invoice_index'}, 'surface': 'approve-migration', 'timeout': False} "
+    },
+    {
+      "name": "table example: Enter -> rerun_failed",
+      "ok": true,
+      "detail": "{'action': 'rerun_failed', 'closed': False, 'context': {'count': 3}, 'surface': 'failing-tests', 'timeout': False}"
+    },
+    {
+      "name": "Escape closes (exit 2)",
+      "ok": true,
+      "detail": "2 {'action': None, 'closed': True, 'context': None, 'surface': 'approve-migration', 'timeout': False}"
+    },
+    {
+      "name": "timeout (exit 3)",
+      "ok": true,
+      "detail": "3 {'action': None, 'closed': False, 'context': None, 'surface': 'approve-migration', 'timeout': True}"
+    },
+    {
+      "name": "mcp: close ends a blocking show",
+      "ok": true,
+      "detail": "{'action': None, 'closed': True, 'context': None, 'surface': 'approve-migration', 'timeout': False} {'closed': True}"
+    },
+    {
+      "name": "mcp: show returns the user's action",
+      "ok": true,
+      "detail": "{'action': 'approve', 'closed': False, 'context': {'database': 'billing (production)', 'migration': '2026_12_07_add_invoice_index'}, 'surface': 'approve-migration', 'timeout': False}"
+    }
+  ]
+}

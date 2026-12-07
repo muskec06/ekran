@@ -56,3 +56,11 @@
 | [07-gate](../steps/phase-0/07-gate.md) | done | 432ab2e |
 
 States: pending · partial · done · skipped · deferred
+
+### 06a-inputs — done (9f94aab)
+- What exists: `ekran-egui/src/inputs.rs` (TextField, CheckBox, ChoicePicker, Slider, DateTimeInput as ISO text); `Node.bindings` (prop → pointer), `Node.check_failures` + `has_check_errors()`, `ekran_core::coerce_bool`; `DrawOutput.writes/default_button/multiline_focused`; Session applies writes then dispatches; `Harness::{type_text, key, value}`; `tests/forms.rs`.
+- Next step uses: `A2uiRs::node` children resolution (add Tabs `tabs[].child`, Modal `trigger`/`content`); `draw_node` match in draw.rs.
+- Run: `cargo test -p ekran-egui --test forms`
+- Measured: gallery 29/43 with zero placeholders (was 22); order-form and vendored login-form round-trip in tests.
+- Decision: D-017 (field errors after first edit; button disabled by its own checks; Enter → first enabled primary button). Step 06 split into 06a/06b.
+- Open: no date/time picker widget (text input); Slider drag not covered by a test.

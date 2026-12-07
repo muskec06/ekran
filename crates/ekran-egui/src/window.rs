@@ -61,62 +61,78 @@ pub fn show_window(session: Session, options: &WindowOptions) -> Result<Outcome,
     let measure = std::env::var_os("EKRAN_MEASURE_FIRST_FRAME").is_some_and(|v| v == "1");
     let mut frames = 0u32;
     let sink = Rc::clone(&result);
-    eframe::run_ui_native(&options.title, native, move |ui, _frame| {
-        let ctx = ui.ctx().clone();
-        if first {
-            first = false;
-            ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
-        }
-        let mut done = None;
-        frames += 1;
-        // The first frame is on screen once the second update starts.
-        if measure && frames == 2 {
-            let start = PROCESS_START.get().copied().unwrap_or_else(Instant::now);
-            eprintln!(
-                "{{\"first_frame_ms\":{:.1}}}",
-                start.elapsed().as_secs_f64() * 1000.0
-            );
-            done = Some(Outcome::closed(session.surface()));
-        }
-        if measure && frames == 1 {
-            ctx.request_repaint();
-        }
-        let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
-        if let Some(close) = &close {
-            if close.swap(false, Ordering::SeqCst) {
+    let options_title = options.title.clone();
+    // winit panics (instead of failing) when a system library such as
+    // libxkbcommon-x11 is missing; report that as an error.
+    let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        eframe::run_ui_native(&options_title, native, move |ui, _frame| {
+            let ctx = ui.ctx().clone();
+            if first {
+                first = false;
+                ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
+            }
+            let mut done = None;
+            frames += 1;
+            // The first frame is on screen once the second update starts.
+            if measure && frames == 2 {
+                let start = PROCESS_START.get().copied().unwrap_or_else(Instant::now);
+                eprintln!(
+                    "{{\"first_frame_ms\":{:.1}}}",
+                    start.elapsed().as_secs_f64() * 1000.0
+                );
                 done = Some(Outcome::closed(session.surface()));
             }
-            ctx.request_repaint_after(Duration::from_millis(100));
-        }
-        if let Some(deadline) = deadline {
-            let now = Instant::now();
-            if now >= deadline {
-                done = done.or_else(|| Some(Outcome::timed_out(session.surface())));
-            } else {
-                ctx.request_repaint_after(deadline - now);
+            if measure && frames == 1 {
+                ctx.request_repaint();
             }
-        }
-        let acted = egui::ScrollArea::vertical()
-            .show(ui, |ui| {
-                egui::Frame::new()
-                    .inner_margin(16)
-                    .show(ui, |ui| session.ui(ui))
-                    .inner
-            })
-            .inner;
-        // Escape closes an open Modal first, the window otherwise.
-        if escape && !acted.0.modal_open {
-            done = done.or_else(|| Some(Outcome::closed(session.surface())));
-        }
-        done = done.or(acted.1);
-        if let Some(outcome) = done {
-            if sink.borrow().is_none() {
-                *sink.borrow_mut() = Some(outcome);
+            let escape = ui.input(|i| i.key_pressed(egui::Key::Escape));
+            if let Some(close) = &close {
+                if close.swap(false, Ordering::SeqCst) {
+                    done = Some(Outcome::closed(session.surface()));
+                }
+                ctx.request_repaint_after(Duration::from_millis(100));
             }
-            ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            if let Some(deadline) = deadline {
+                let now = Instant::now();
+                if now >= deadline {
+                    done = done.or_else(|| Some(Outcome::timed_out(session.surface())));
+                } else {
+                    ctx.request_repaint_after(deadline - now);
+                }
+            }
+            let acted = egui::ScrollArea::vertical()
+                .show(ui, |ui| {
+                    egui::Frame::new()
+                        .inner_margin(16)
+                        .show(ui, |ui| session.ui(ui))
+                        .inner
+                })
+                .inner;
+            // Escape closes an open Modal first, the window otherwise.
+            if escape && !acted.0.modal_open {
+                done = done.or_else(|| Some(Outcome::closed(session.surface())));
+            }
+            done = done.or(acted.1);
+            if let Some(outcome) = done {
+                if sink.borrow().is_none() {
+                    *sink.borrow_mut() = Some(outcome);
+                }
+                ctx.send_viewport_cmd(egui::ViewportCommand::Close);
+            }
+        })
+    }));
+    match run {
+        Ok(result) => result
+            .map_err(|e| format!("window: {e} (no display? --screenshot renders without one)"))?,
+        Err(panic) => {
+            let text = panic
+                .downcast_ref::<String>()
+                .cloned()
+                .or_else(|| panic.downcast_ref::<&str>().map(|s| (*s).to_owned()))
+                .unwrap_or_else(|| "unknown panic".into());
+            return Err(format!("window: {text}"));
         }
-    })
-    .map_err(|e| format!("window: {e} (no display? --screenshot renders without one)"))?;
+    }
     let outcome = result.borrow_mut().take();
     Ok(outcome.unwrap_or_else(|| Outcome::closed(&surface)))
 }
