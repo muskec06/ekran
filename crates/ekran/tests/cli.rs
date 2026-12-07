@@ -225,3 +225,27 @@ fn terminal_flag_conflicts() {
     ]);
     assert_eq!(out.status.code(), Some(1));
 }
+
+/// CLI errors carry the same hint as MCP, in the JSON and on stderr.
+#[test]
+fn payload_error_has_a_hint() {
+    let dir = std::env::temp_dir().join(format!("ekran-hint-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let file = dir.join("v.json");
+    std::fs::write(
+        &file,
+        r#"[{"version":"v1.0","createSurface":{"surfaceId":"s","catalogId":"https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json"}}]"#,
+    )
+    .unwrap();
+    let out = ekran(&["show", file.to_str().unwrap(), "--screenshot", "x.png"]);
+    assert_eq!(out.status.code(), Some(1));
+    let error = &stdout_json(&out)["error"];
+    assert!(
+        error["hint"]
+            .as_str()
+            .unwrap()
+            .contains(r#""version": "1.0""#),
+        "{error}"
+    );
+    assert!(String::from_utf8_lossy(&out.stderr).contains("ekran: hint:"));
+}

@@ -295,6 +295,20 @@ fn show(args: &ShowArgs) -> Result<(Value, u8), Failure> {
     } else {
         parse_payload(&text).map_err(runtime_failure)?
     };
+    let warnings = ekran_core::hints::warnings(&messages);
+    for warning in &warnings {
+        eprintln!("ekran: warning: {warning}");
+    }
+    let (mut value, code) = show_messages(args, &messages)?;
+    if !warnings.is_empty() {
+        value["warnings"] = json!(warnings);
+    }
+    Ok((value, code))
+}
+
+/// `show` once the payload is read: screenshot, terminal or window.
+fn show_messages(args: &ShowArgs, messages: &[Value]) -> Result<(Value, u8), Failure> {
+    let messages = messages.to_vec();
     if let Some(path) = &args.screenshot {
         let options = HeadlessOptions {
             width: args.size.map_or(480.0, |s| s[0]),
@@ -421,10 +435,12 @@ fn main() -> ExitCode {
             if failure.code == "USAGE" {
                 eprintln!("{USAGE}");
             }
-            println!(
-                "{}",
-                json!({"error": {"code": failure.code, "message": failure.message}})
-            );
+            let mut error = json!({"code": failure.code, "message": failure.message});
+            if let Some(hint) = ekran_core::hints::hint(&failure.message) {
+                eprintln!("ekran: hint: {hint}");
+                error["hint"] = json!(hint);
+            }
+            println!("{}", json!({ "error": error }));
             ExitCode::from(1)
         }
     }

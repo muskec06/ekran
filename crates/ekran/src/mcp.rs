@@ -32,7 +32,13 @@ how a payload renders without bothering the user. Use `close` to dismiss a windo
 For something the user watches while you work (progress, status), use `open`, then `update` \
 as things change and `wait` to read their clicks. \
 Images load from data: URIs, or from files inside the directories the user allowed with \
---allow-dir; network URLs are never fetched.";
+--allow-dir; network URLs are never fetched. \
+Payload rules: every message has \"version\": \"1.0\" (exactly). Bind data with \
+{\"@path\": \"/field\"} (not {\"path\": ...} or \"${/field}\"). Text variants are only \
+\"caption\" and \"body\"; write headings as markdown (\"## Title\", **bold**). Table, Code, \
+Progress, Diff, Log, Tree and Chart need createSurface catalogId \
+https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json, which also has every basic \
+component. Errors end with a hint on how to fix the payload.";
 
 /// Shared between the reader thread and the main thread.
 struct Shared {
@@ -237,9 +243,11 @@ fn messages_schema() -> Value {
     json!({
         "type": "array",
         "items": {"type": "object"},
-        "description": "A2UI v1.0 agent-to-renderer messages, applied in order: createSurface \
-    (catalogId https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json), updateComponents \
-    (one component must have id \"root\"), updateDataModel. Buttons with action.event return \
+        "description": "A2UI v1.0 messages, applied in order, each with \"version\": \"1.0\": \
+    createSurface (catalogId https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json, or \
+    the dev catalog https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json for Table, \
+    Code, Progress, Diff, Log, Tree, Chart), updateComponents (one component has id \"root\"), \
+    updateDataModel. Bind data with {\"@path\": \"/x\"}. Buttons with action.event return \
     the event name and its resolved context."
     })
 }
@@ -347,6 +355,24 @@ fn tool_error(message: &str) -> Value {
     json!({"content": [{"type": "text", "text": message}], "isError": true})
 }
 
+/// "invalid payload: …" plus a hint on how to fix it, when Ekran knows one.
+fn payload_error(e: &dyn std::fmt::Display) -> String {
+    let message = e.to_string();
+    match ekran_core::hints::hint(&message) {
+        Some(hint) => format!("invalid payload: {message}\nhint: {hint}"),
+        None => format!("invalid payload: {message}"),
+    }
+}
+
+/// Adds `warnings` (strings shown literally that look like bindings).
+fn with_warnings(mut value: Value, messages: &[Value]) -> Value {
+    let warnings = ekran_core::hints::warnings(messages);
+    if !warnings.is_empty() {
+        value["warnings"] = json!(warnings);
+    }
+    value
+}
+
 fn tool_ok(shared: &Shared, value: Value, mut content: Vec<Value>) -> Value {
     content.insert(0, json!({"type": "text", "text": value.to_string()}));
     let mut result = json!({"content": content, "isError": false});
@@ -365,7 +391,7 @@ fn messages(args: &Value) -> Result<Vec<Value>, String> {
         other => other.to_string(),
     };
     match args["format"].as_str() {
-        None | Some("json") => parse_payload(&text).map_err(|e| format!("messages: {e}")),
+        None | Some("json") => parse_payload(&text).map_err(|e| payload_error(&e)),
         #[cfg(feature = "express")]
         Some("express") => ekran_core::express::compile_express(&text)
             .map_err(|e| format!("messages (express): {e}")),
@@ -405,7 +431,7 @@ fn tool_show(shared: &Shared, args: &Value) -> Value {
     };
     let session = match Session::new(&messages, args["surface"].as_str()) {
         Ok(s) => s,
-        Err(e) => return tool_error(&format!("invalid payload: {e}")),
+        Err(e) => return tool_error(&payload_error(&e)),
     };
     if !ekran_egui::display_available() {
         return tool_error(NO_DISPLAY);
@@ -423,7 +449,11 @@ fn tool_show(shared: &Shared, args: &Value) -> Value {
     options.close = Some(Arc::clone(&shared.close));
     options.assets = Arc::clone(&shared.assets);
     match show_window(session, &options) {
-        Ok(outcome) => tool_ok(shared, outcome.to_json(), Vec::new()),
+        Ok(outcome) => tool_ok(
+            shared,
+            with_warnings(outcome.to_json(), &messages),
+            Vec::new(),
+        ),
         Err(e) => tool_error(&e),
     }
 }
@@ -433,9 +463,10 @@ fn tool_show(shared: &Shared, args: &Value) -> Value {
 fn tool_open(shared: &Shared, request: &Value, live: Live) {
     let id = request["id"].clone();
     let args = &request["params"]["arguments"];
+    let mut opened = json!({"open": true});
     let session = match messages(args).and_then(|m| {
-        let session = Session::new(&m, args["surface"].as_str())
-            .map_err(|e| format!("invalid payload: {e}"))?;
+        opened = with_warnings(json!({"open": true}), &m);
+        let session = Session::new(&m, args["surface"].as_str()).map_err(|e| payload_error(&e))?;
         if !ekran_egui::display_available() {
             return Err(NO_DISPLAY.to_owned());
         }
@@ -468,7 +499,10 @@ fn tool_open(shared: &Shared, request: &Value, live: Live) {
         id,
         tool_ok(
             shared,
-            json!({"surface": surface, "open": true}),
+            {
+                opened["surface"] = json!(surface);
+                opened
+            },
             Vec::new(),
         ),
     ));
@@ -502,17 +536,16 @@ fn tool_update(shared: &Shared, args: &Value) -> Value {
         Err(e) => return tool_error(&e),
     };
     let count = messages.len();
+    let done = with_warnings(json!({"surface": surface, "applied": count}), &messages);
     let (reply_tx, reply_rx) = mpsc::channel();
     if updates.send((messages, reply_tx)).is_err() {
         return tool_error("the window is closed; call `open` again");
     }
     match reply_rx.recv_timeout(Duration::from_secs(10)) {
-        Ok(Ok(())) => tool_ok(
-            shared,
-            json!({"surface": surface, "applied": count}),
-            Vec::new(),
-        ),
-        Ok(Err(e)) => tool_error(&format!("invalid update: {e}")),
+        Ok(Ok(())) => tool_ok(shared, done, Vec::new()),
+        Ok(Err(e)) => {
+            tool_error(&payload_error(&e).replacen("invalid payload", "invalid update", 1))
+        }
         Err(mpsc::RecvTimeoutError::Timeout) => {
             tool_error("the window did not apply the update in 10 s")
         }
@@ -571,12 +604,12 @@ fn tool_screenshot(shared: &Shared, args: &Value) -> Value {
     match screenshot(&messages, args["surface"].as_str(), &options) {
         Ok(shot) => tool_ok(
             shared,
-            shot.summary(None),
+            with_warnings(shot.summary(None), &messages),
             vec![
                 json!({"type": "image", "data": base64::encode(&shot.png), "mimeType": "image/png"}),
             ],
         ),
-        Err(e) => tool_error(&format!("invalid payload: {e}")),
+        Err(e) => tool_error(&payload_error(&e)),
     }
 }
 

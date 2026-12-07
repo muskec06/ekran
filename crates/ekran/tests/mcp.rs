@@ -200,3 +200,94 @@ fn show_and_open_without_display_are_clear_errors() {
         );
     }
 }
+
+/// A payload with one component; `version` and the component are what the
+/// agent-guidance tests vary.
+fn one_component(version: Value, component: Value) -> Value {
+    let basic = "https://a2ui.org/specification/v1_0/catalogs/basic/catalog.json";
+    json!([
+        {"version": version, "createSurface": {"surfaceId": "s", "catalogId": basic}},
+        {"version": "1.0", "updateDataModel": {"surfaceId": "s", "value": {"x": "hi"}}},
+        {"version": "1.0", "updateComponents": {"surfaceId": "s", "components": [component]}}
+    ])
+}
+
+/// The four mistakes an agent made in the Phase 1 user check each get a hint
+/// (results/2026-12-07-gate-phase1-user.json); `${/x}` gets a warning.
+#[test]
+fn payload_mistakes_get_hints() {
+    let text = json!({"id": "root", "component": "Text", "text": "T"});
+    let cases = [
+        (
+            one_component(json!("v1.0"), text.clone()),
+            r#""version": "1.0""#,
+        ),
+        (
+            one_component(
+                json!("1.0"),
+                json!({"id": "root", "component": "Text", "text": {"path": "/x"}}),
+            ),
+            r#"{"@path": "/field"}"#,
+        ),
+        (
+            one_component(
+                json!("1.0"),
+                json!({"id": "root", "component": "Progress", "value": 0.5}),
+            ),
+            "catalogs/dev/v1/catalog.json",
+        ),
+        (
+            one_component(
+                json!("1.0"),
+                json!({"id": "root", "component": "Text", "variant": "h3", "text": "T"}),
+            ),
+            "## Title",
+        ),
+    ];
+    let mut requests = init();
+    for (i, (messages, _)) in cases.iter().enumerate() {
+        requests.push(call(
+            10 + i as i64,
+            "screenshot",
+            json!({"messages": messages}),
+        ));
+    }
+    requests.push(call(
+        20,
+        "screenshot",
+        json!({"messages": one_component(json!("1.0"), json!({"id": "root", "component": "Text", "text": "${/x}"}))}),
+    ));
+    let r = session(&requests);
+    for (i, (_, hint)) in cases.iter().enumerate() {
+        let result = &r[&(10 + i as i64)]["result"];
+        assert_eq!(result["isError"], true, "{result}");
+        let text = result["content"][0]["text"].as_str().unwrap();
+        assert!(text.contains("\nhint: ") && text.contains(hint), "{text}");
+    }
+    let warned = &r[&20]["result"];
+    assert_eq!(warned["isError"], false, "{warned}");
+    let summary: Value =
+        serde_json::from_str(warned["content"][0]["text"].as_str().unwrap()).unwrap();
+    assert!(
+        summary["warnings"][0]
+            .as_str()
+            .unwrap()
+            .contains(r#"{"@path": "/x"}"#),
+        "{summary}"
+    );
+}
+
+/// The payload rules reach the agent once, in the server instructions.
+#[test]
+fn instructions_state_the_payload_rules() {
+    let r = session(&init());
+    let text = r[&1]["result"]["instructions"].as_str().unwrap();
+    for rule in [
+        r#""version": "1.0""#,
+        r#"{"@path": "/field"}"#,
+        "## Title",
+        "catalogs/dev/v1/catalog.json",
+    ] {
+        assert!(text.contains(rule), "missing {rule}");
+    }
+}

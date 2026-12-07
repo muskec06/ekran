@@ -10,6 +10,7 @@ pub mod assets;
 pub mod base64;
 #[cfg(feature = "express")]
 pub mod express;
+pub mod hints;
 mod runtime;
 mod time;
 

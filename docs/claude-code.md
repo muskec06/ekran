@@ -91,6 +91,23 @@ Or in a project's `.mcp.json`:
 `show` needs a display on the machine Claude Code runs on. Without one
 (SSH, containers, CI) it returns an error; `screenshot` works everywhere.
 
+## Writing payloads
+
+The four mistakes agents make most often (seen in a real Claude Code session),
+and what Ekran says when it sees them:
+
+| Mistake | Fix | Ekran's reply |
+| --- | --- | --- |
+| `"version": "v1.0"` or no version | `"version": "1.0"` on every message | error + hint |
+| `{"path": "/x"}` or `"${/x}"` | `{"@path": "/x"}` | error + hint; `${/x}` renders as text, with a warning |
+| Table, Progress, … on a basic surface | createSurface `catalogId` = the dev catalog (it also has every basic component) | error + hint |
+| Text `"variant": "h3"` | `"text": "## Title"` (variants are `caption`, `body`) | error + hint |
+
+The MCP server sends these rules once in its instructions. A rejected payload
+returns an error whose last line starts with `hint:`; the CLI adds a `hint`
+field to its JSON error. Hints never make Ekran accept something the A2UI
+v1.0 spec rejects.
+
 ## Example prompts
 
 1. *"Before you run the migration, use Ekran to show me an approval card with

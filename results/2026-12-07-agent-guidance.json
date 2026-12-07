@@ -1,0 +1,10 @@
+{
+  "step": "phase-2/01-agent-guidance",
+  "measure": "characters in the MCP initialize instructions and the compact JSON of tools/list (default build, no express)",
+  "before": {"instructions_chars": 704, "tools_list_chars": 4687},
+  "after": {"instructions_chars": 1162, "tools_list_chars": 5395},
+  "delta_chars_per_session": 1166,
+  "tokens": "not measured (no tokenizer run)",
+  "hints_tested": ["version v1.0 / missing", "{\"path\": ...} binding", "dev component on a basic surface", "Text variant h3"],
+  "warnings_tested": ["\"${/x}\" string"]
+}
