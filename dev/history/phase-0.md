@@ -39,3 +39,20 @@
 - Measured: nothing new.
 - Decision: D-015 (own JSON-RPC loop, no rmcp), D-016 (main-thread request loop; `close` from reader thread).
 - Open: `show` over MCP untested with a real window (07-gate); `close` answers before queued requests (by design).
+
+## Phase 0
+
+**Steps marked [SCREEN] need the user to run one command on their own machine.**
+
+| Step | State | Commit |
+| --- | --- | --- |
+| [01-skeleton](../steps/phase-0/01-skeleton.md) | done | 3a54c12 |
+| [02-runtime-spike](../steps/phase-0/02-runtime-spike.md) | done | 0b0989c |
+| [03-render-basic](../steps/phase-0/03-render-basic.md) | done | d9ccca6 |
+| [04-window-and-cli](../steps/phase-0/04-window-and-cli.md) | done | 4e364df |
+| [05-mcp-server](../steps/phase-0/05-mcp-server.md) | done | b45645b |
+| [06a-inputs](../steps/phase-0/06a-inputs.md) | done | 9f94aab |
+| [06b-tabs-modal](../steps/phase-0/06b-tabs-modal.md) | done | 5fbc94b |
+| [07-gate](../steps/phase-0/07-gate.md) | done | 432ab2e |
+
+States: pending · partial · done · skipped · deferred

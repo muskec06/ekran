@@ -3,39 +3,40 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-0/07-gate
-**Report counter:** 3/4 completed steps
-**Last report:** dev/reports/2026-12-06-phase-0-interim.md
-**Completed phases:** none
+**Next step:** phase-1/01-release-profile (after the user's gate decision)
+**Report counter:** 0/4 completed steps
+**Last report:** dev/reports/2026-12-07-phase-0-final.md
+**Completed phases:** 0 (gate 2026-12-07)
 
 ## Phases
 
 | Phase | Name | Steps | State |
 | --- | --- | --- | --- |
-| 0 | Proof | 8 | active |
-| 1 | Useful | — | steps written at the Phase 0 gate |
+| 0 | Proof | 8 | done |
+| 1 | Useful | 9 | proposed |
 | 2 | Launch | — | pending |
 | 3 | Beyond | — | pending |
 
-## Phase 0
+## Phase 1
 
-**Steps marked [SCREEN] need the user to run one command on their own machine.**
+**Awaiting the user's gate decision (continue / change direction / stop).**
 
 | Step | State | Commit |
 | --- | --- | --- |
-| [01-skeleton](steps/phase-0/01-skeleton.md) | done | 3a54c12 |
-| [02-runtime-spike](steps/phase-0/02-runtime-spike.md) | done | 0b0989c |
-| [03-render-basic](steps/phase-0/03-render-basic.md) | done | d9ccca6 |
-| [04-window-and-cli](steps/phase-0/04-window-and-cli.md) | done | 4e364df |
-| [05-mcp-server](steps/phase-0/05-mcp-server.md) | done | b45645b |
-| [06a-inputs](steps/phase-0/06a-inputs.md) | done | 9f94aab |
-| [06b-tabs-modal](steps/phase-0/06b-tabs-modal.md) | done | 5fbc94b |
-| [07-gate](steps/phase-0/07-gate.md) | partial (waiting on user) | 432ab2e |
+| [01-release-profile](steps/phase-1/01-release-profile.md) | pending | |
+| [02-image](steps/phase-1/02-image.md) | pending | |
+| [03-live-updates](steps/phase-1/03-live-updates.md) | pending | |
+| [04-dev-catalog-a](steps/phase-1/04-dev-catalog-a.md) | pending | |
+| [05-dev-catalog-b](steps/phase-1/05-dev-catalog-b.md) | pending | |
+| [06-express](steps/phase-1/06-express.md) | pending | |
+| [07-terminal-fallback](steps/phase-1/07-terminal-fallback.md) | pending | |
+| [08-release](steps/phase-1/08-release.md) | pending | |
+| [09-gate](steps/phase-1/09-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- 07-gate [SCREEN]: user runs dev/reports/2026-12-07-phase-0-gate-instructions.md (binaries from Actions run 47758807806) and reports back.
+- Phase 0 gate decision: continue / change direction / stop (dev/reports/2026-12-07-phase-0-final.md).
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 
@@ -57,10 +58,10 @@ States: pending · partial · done · skipped · deferred
 - Decision: D-018 (Modal trigger opens only; Esc closes Modal before window).
 - Open: modal-open snapshot checked numerically only (backdrop brightness), not by eye.
 
-### 07-gate — partial (432ab2e)
-- What exists: `examples/{table,approve}.json` (+ snapshots `gate-*`); `scripts/gate_phase0.py` (headless examples, CLI contract, MCP round trip, snapshot tests → `results/<date>-gate-phase0-<os>.json`, runs in CI on 3 OS); `scripts/measure.sh` (size, headless ms, window first frame via `EKRAN_MEASURE_FIRST_FRAME=1`); `.github/workflows/binaries.yml` (release artifacts per OS); Row spaceBetween: last column right-aligned.
-- Next step uses: the user's report (OS, window, JSON line, Claude Code result, `first_frame_ms`).
+### 07-gate — done (432ab2e)
+- What exists: examples/{table,approve}.json; scripts/gate_phase0.py (CI, 3 OS); scripts/measure.sh; binaries workflow; Phase 1 step files dev/steps/phase-1/01..09; final report dev/reports/2026-12-07-phase-0-final.md.
+- Next step uses: results/2026-12-07-measure-linux.json as the size baseline (25.0 MB / 18.3 MB stripped).
 - Run: `python3 scripts/gate_phase0.py`
-- Measured: gate 12/12 on Linux (and CI 3 OS); release 25.0 MB / 18.3 MB stripped, headless screenshot median 48.6 ms of 5, 4 vCPU (results/2026-12-07-measure-linux.json); window not measured here.
-- Remaining: user [SCREEN] check; then final report (Turkish), Phase 1 step files, STATUS table, continue/change/stop decision in DECISIONS.md.
-
+- Measured: gate 12/12 (CI 3 OS); user on Windows: CLI approve JSON correct; MCP table → rerun_failed {count:3}, approve → reject {migration}.
+- Decision: D-019 (gate passed). Phase 0 table moved to dev/history/phase-0.md.
+- Open: window first_frame_ms, focus and DPI on the user's machine not reported; macOS/Linux windows untested.
