@@ -81,6 +81,9 @@ fn draw_node(ui: &mut Ui, node: &Node, out: &mut DrawOutput) {
             "Image" => crate::media::image(ui, node, out),
             "Video" => crate::media::video(ui, node, out),
             "AudioPlayer" => crate::media::audio(ui, node),
+            "Table" => crate::dev::table(ui, node, out),
+            "Code" => crate::dev::code(ui, node),
+            "Progress" => crate::dev::progress(ui, node),
             other => placeholder(ui, other, out),
         }
     });
@@ -182,12 +185,12 @@ fn text(ui: &mut Ui, node: &Node) {
         let body = if bold { &body[2..body.len() - 2] } else { body };
         let mut rich = RichText::new(body.replace("**", ""));
         if let Some(size) = size {
-            rich = rich.size(size).strong();
+            rich = rich.size(size).strong().family(crate::fonts::bold());
         } else if caption {
             rich = rich.small().weak();
         }
         if bold {
-            rich = rich.strong();
+            rich = rich.strong().family(crate::fonts::bold());
         }
         ui.add(egui::Label::new(rich).wrap());
     }

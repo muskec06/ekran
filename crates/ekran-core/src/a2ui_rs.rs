@@ -3,11 +3,53 @@
 
 use crate::runtime::{CheckFailure, Node, Runtime, RuntimeError};
 use a2ui_runtime::{
-    resolve_path, AgentMessage, Catalog, CatalogSet, Evaluator, FunctionRegistry, MessageLimits,
-    MessageProcessor, Pointer, Scope, Surface, ValidationRules,
+    resolve_path, AgentMessage, Catalog, CatalogSet, Derivation, DeriveEntry, Evaluator,
+    FunctionRegistry, MessageLimits, MessageProcessor, Pointer, Scope, Surface, ValidationRules,
 };
 use serde_json::{json, Map, Value};
 use std::collections::{BTreeMap, BTreeSet};
+
+/// The Ekran dev catalog's additions (catalogs/dev/v1/catalog.json).
+pub const DEV_CATALOG_JSON: &str = include_str!("../../../catalogs/dev/v1/catalog.json");
+
+/// The dev catalog's `catalogId`.
+pub const DEV_CATALOG_ID: &str = "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json";
+
+/// The dev catalog: every basic-catalog component plus the additions in
+/// [`DEV_CATALOG_JSON`] (D-025).
+fn dev_catalog(basic: &Catalog) -> Result<Catalog, RuntimeError> {
+    let bad = |m: String| RuntimeError::new("DEV_CATALOG", m);
+    let doc: Value = serde_json::from_str(DEV_CATALOG_JSON).map_err(|e| bad(e.to_string()))?;
+    if doc["catalogId"] != DEV_CATALOG_ID {
+        return Err(bad("catalogId does not match DEV_CATALOG_ID".into()));
+    }
+    let added = doc["components"]
+        .as_object()
+        .ok_or_else(|| bad("no components".into()))?;
+    let basic_doc = basic.to_json();
+    let mut entries: Vec<DeriveEntry> = basic_doc["components"]
+        .as_object()
+        .map(|c| {
+            c.keys()
+                .filter(|k| !added.contains_key(*k))
+                .cloned()
+                .collect::<Vec<_>>()
+        })
+        .unwrap_or_default()
+        .into_iter()
+        .map(DeriveEntry::Keep)
+        .collect();
+    entries.extend(
+        added
+            .iter()
+            .map(|(name, schema)| DeriveEntry::Define(name.clone(), schema.clone())),
+    );
+    let mut derivation = Derivation::new(DEV_CATALOG_ID).components(entries);
+    if let Some(text) = doc["instructions"].as_str() {
+        derivation = derivation.instructions(text);
+    }
+    basic.derive(&derivation).map_err(err)
+}
 
 /// Deepest component nesting [`A2uiRs::tree`] resolves.
 const MAX_TREE_DEPTH: usize = 64;
@@ -58,7 +100,7 @@ fn spec_key(key: &str) -> &str {
         .map_or(key, |(spec, _)| spec)
 }
 
-/// Protocol state from `a2ui-runtime`, with the basic catalog loaded.
+/// Protocol state from `a2ui-runtime`, with the basic and dev catalogs loaded.
 #[derive(Debug)]
 pub struct A2uiRs {
     processor: MessageProcessor,
@@ -71,15 +113,28 @@ fn err(error: a2ui_runtime::Error) -> RuntimeError {
 }
 
 impl A2uiRs {
-    /// A runtime with the basic catalog and its functions (en-US locale,
-    /// `openUrl` does nothing).
+    /// A runtime with the basic catalog, the dev catalog and their functions
+    /// (en-US locale, `openUrl` does nothing).
     pub fn new() -> Result<Self, RuntimeError> {
         let mut catalogs = CatalogSet::new();
-        catalogs
-            .insert(Catalog::parse(a2ui_catalog_basic::CATALOG_JSON, None, None).map_err(err)?)
-            .map_err(err)?;
+        let basic = Catalog::parse(a2ui_catalog_basic::CATALOG_JSON, None, None).map_err(err)?;
+        let dev = dev_catalog(&basic)?;
         let mut functions = FunctionRegistry::new();
         a2ui_catalog_basic::functions(&mut functions, Default::default()).map_err(err)?;
+        // The dev catalog keeps the basic functions; bind the same code.
+        let names: Vec<String> = dev.to_json()["functions"]
+            .as_object()
+            .map(|f| f.keys().cloned().collect())
+            .unwrap_or_default();
+        for name in names {
+            if let Some(code) = functions.implementation(basic.id(), &name).cloned() {
+                functions
+                    .register(&dev, &name, move |args, context| code(args, context))
+                    .map_err(err)?;
+            }
+        }
+        catalogs.insert(dev).map_err(err)?;
+        catalogs.insert(basic).map_err(err)?;
         Ok(Self {
             // Progressive rendering: components may arrive before their
             // parent or children (spec: "handle missing references

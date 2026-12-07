@@ -43,6 +43,7 @@ const PASSES: usize = 3;
 pub fn render(tree: &Node, options: &HeadlessOptions) -> (Canvas, DrawOutput) {
     let ctx = egui::Context::default();
     ctx.set_visuals(options.theme.visuals());
+    crate::fonts::install(&ctx);
     ctx.set_pixels_per_point(options.pixels_per_point);
     crate::set_asset_policy(&ctx, options.assets.clone());
     let mut raster = Rasterizer::new();
@@ -250,6 +251,7 @@ impl Harness {
     pub fn new(messages: &[Value], options: HeadlessOptions) -> Result<Self, RuntimeError> {
         let ctx = egui::Context::default();
         ctx.set_visuals(options.theme.visuals());
+        crate::fonts::install(&ctx);
         ctx.set_pixels_per_point(options.pixels_per_point);
         crate::set_asset_policy(&ctx, options.assets.clone());
         Ok(Self {

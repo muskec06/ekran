@@ -106,6 +106,8 @@ fn show(session: Session, options: &WindowOptions, live: Option<Live>) -> Result
             if first {
                 first = false;
                 crate::set_asset_policy(&ctx, assets.clone());
+                crate::fonts::install(&ctx);
+                ctx.request_repaint();
                 ctx.send_viewport_cmd(egui::ViewportCommand::Focus);
             }
             let mut done = None;

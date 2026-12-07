@@ -1,0 +1,59 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "progress",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "progress",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "p1",
+      "p2",
+      "p3"
+     ]
+    },
+    {
+     "id": "p1",
+     "component": "Progress",
+     "value": {
+      "@path": "/done"
+     },
+     "max": 12,
+     "label": {
+      "@call": "formatString",
+      "args": {
+       "value": "Building crates (${/done} of 12)"
+      }
+     }
+    },
+    {
+     "id": "p2",
+     "component": "Progress",
+     "label": "Waiting for the runner"
+    },
+    {
+     "id": "p3",
+     "component": "Progress",
+     "value": 1
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "progress",
+   "value": {
+    "done": 5
+   }
+  }
+ }
+]

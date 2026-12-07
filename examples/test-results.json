@@ -1,0 +1,142 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "test-run",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "test-run",
+   "components": [
+    {
+     "id": "root",
+     "component": "Card",
+     "child": "body"
+    },
+    {
+     "id": "body",
+     "component": "Column",
+     "children": [
+      "title",
+      "progress",
+      "table",
+      "code",
+      "actions"
+     ]
+    },
+    {
+     "id": "title",
+     "component": "Text",
+     "text": "## cargo test — 2 failed"
+    },
+    {
+     "id": "progress",
+     "component": "Progress",
+     "value": {
+      "@path": "/done"
+     },
+     "max": 79,
+     "label": "79 of 79 tests ran"
+    },
+    {
+     "id": "table",
+     "component": "Table",
+     "columns": [
+      {
+       "key": "name",
+       "header": "Test"
+      },
+      {
+       "key": "file",
+       "header": "File"
+      },
+      {
+       "key": "ms",
+       "header": "ms",
+       "align": "end"
+      }
+     ],
+     "rows": {
+      "@path": "/failed"
+     },
+     "action": {
+      "event": {
+       "name": "open_test",
+       "context": {
+        "name": {
+         "@path": "name"
+        },
+        "file": {
+         "@path": "file"
+        }
+       }
+      }
+     }
+    },
+    {
+     "id": "code",
+     "component": "Code",
+     "language": "text",
+     "code": {
+      "@path": "/output"
+     },
+     "lineNumbers": false
+    },
+    {
+     "id": "actions",
+     "component": "Row",
+     "justify": "end",
+     "children": [
+      "rerun"
+     ]
+    },
+    {
+     "id": "rerun",
+     "component": "Button",
+     "variant": "primary",
+     "child": "rerun_label",
+     "action": {
+      "event": {
+       "name": "rerun_failed",
+       "context": {
+        "count": 2
+       }
+      }
+     }
+    },
+    {
+     "id": "rerun_label",
+     "component": "Text",
+     "text": "Re-run failed"
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "test-run",
+   "value": {
+    "done": 79,
+    "failed": [
+     {
+      "name": "rejects_bad_surface",
+      "file": "src/a2ui_rs.rs",
+      "ms": 12,
+      "status": "failed"
+     },
+     {
+      "name": "live_update_round_trip",
+      "file": "tests/live.rs",
+      "ms": 1047,
+      "status": "failed"
+     }
+    ],
+    "output": "thread 'live_update_round_trip' panicked at tests/live.rs:52:9:\nassertion `left == right` failed\n  left: Some(\"running…\")\n right: Some(\"done ✓\")"
+   }
+  }
+ }
+]

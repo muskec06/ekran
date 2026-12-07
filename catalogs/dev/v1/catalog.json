@@ -1,0 +1,59 @@
+{
+  "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json",
+  "protocolVersion": "1.0",
+  "title": "Ekran dev catalog",
+  "description": "Components for coding agents: Table, Code, Progress. A surface that uses this catalogId also gets every component of the A2UI v1.0 basic catalog (Ekran derives this catalog from it); this file lists only the additions.",
+  "instructions": "Use Table for rows of records (test results, query output), Code for source or command output, Progress for a task's completion. Bind Table rows to a data-model list with {\"@path\": ...} so a row action's context can use paths relative to the clicked row.",
+  "components": {
+    "Table": {
+      "type": "object",
+      "description": "Rows of records under column headers. Each row is an object; each column shows one of its keys.",
+      "properties": {
+        "component": {"const": "Table"},
+        "columns": {
+          "type": "array",
+          "description": "The columns, in order.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {"type": "string", "description": "The row object's key this column shows."},
+              "header": {"type": "string", "description": "The column header (default: the key)."},
+              "align": {"type": "string", "enum": ["start", "center", "end"], "default": "start", "description": "Horizontal alignment of the column's cells; use end for numbers."}
+            },
+            "required": ["key"]
+          },
+          "minItems": 1
+        },
+        "rows": {"$ref": "common_types.json#/$defs/DynamicValue", "description": "The rows: an array of objects, usually bound to a data-model list."},
+        "action": {"$ref": "common_types.json#/$defs/Action", "description": "Dispatched when the user clicks a row. Relative paths in its context resolve against the clicked row (when rows is bound to a path)."},
+        "weight": {"$ref": "#/$defs/Weight"}
+      },
+      "required": ["component", "columns", "rows"]
+    },
+    "Code": {
+      "type": "object",
+      "description": "Monospace text such as source code or command output, with line numbers.",
+      "properties": {
+        "component": {"const": "Code"},
+        "code": {"$ref": "common_types.json#/$defs/DynamicString", "description": "The text; lines are separated by newlines."},
+        "language": {"type": "string", "description": "A label shown above the code, e.g. rust or shell. No syntax colouring."},
+        "lineNumbers": {"type": "boolean", "default": true, "description": "Show line numbers."},
+        "startLine": {"type": "integer", "minimum": 1, "default": 1, "description": "The number of the first line."},
+        "weight": {"$ref": "#/$defs/Weight"}
+      },
+      "required": ["component", "code"]
+    },
+    "Progress": {
+      "type": "object",
+      "description": "A progress bar; without value it shows indeterminate progress.",
+      "properties": {
+        "component": {"const": "Progress"},
+        "value": {"$ref": "common_types.json#/$defs/DynamicNumber", "description": "Progress so far, from 0 to max. Omit for indeterminate progress."},
+        "max": {"type": "number", "exclusiveMinimum": 0, "default": 1, "description": "The value of complete progress."},
+        "label": {"$ref": "common_types.json#/$defs/DynamicString", "description": "Text shown above the bar."},
+        "weight": {"$ref": "#/$defs/Weight"}
+      },
+      "required": ["component"]
+    }
+  }
+}

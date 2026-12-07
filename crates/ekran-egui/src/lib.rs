@@ -5,7 +5,9 @@
 //! CPU ([`raster`]), so it needs no GPU or display and gives the same pixels
 //! on every OS.
 
+mod dev;
 mod draw;
+mod fonts;
 pub mod headless;
 mod icons;
 mod inputs;
@@ -15,6 +17,7 @@ mod session;
 mod window;
 
 pub use draw::{draw, Activation, DrawOutput};
+pub use fonts::install as install_fonts;
 pub use headless::{render, render_messages, screenshot, Harness, HeadlessOptions, Screenshot};
 pub use media::set_asset_policy;
 pub use session::{parse_payload, Outcome, Session};

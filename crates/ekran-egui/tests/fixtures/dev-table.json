@@ -1,0 +1,104 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "tests",
+   "catalogId": "https://github.com/muskec06/ekran/catalogs/dev/v1/catalog.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "tests",
+   "components": [
+    {
+     "id": "root",
+     "component": "Column",
+     "children": [
+      "title",
+      "table"
+     ]
+    },
+    {
+     "id": "title",
+     "component": "Text",
+     "text": "## Test results"
+    },
+    {
+     "id": "table",
+     "component": "Table",
+     "columns": [
+      {
+       "key": "name",
+       "header": "Test"
+      },
+      {
+       "key": "file",
+       "header": "File"
+      },
+      {
+       "key": "ms",
+       "header": "Time (ms)",
+       "align": "end"
+      },
+      {
+       "key": "status",
+       "header": "Status",
+       "align": "center"
+      }
+     ],
+     "rows": {
+      "@path": "/tests"
+     },
+     "action": {
+      "event": {
+       "name": "open_test",
+       "context": {
+        "name": {
+         "@path": "name"
+        },
+        "file": {
+         "@path": "file"
+        }
+       }
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "tests",
+   "value": {
+    "tests": [
+     {
+      "name": "parses_empty_payload",
+      "file": "src/session.rs",
+      "ms": 3,
+      "status": "passed"
+     },
+     {
+      "name": "rejects_bad_surface",
+      "file": "src/a2ui_rs.rs",
+      "ms": 12,
+      "status": "failed"
+     },
+     {
+      "name": "image_cover_fit",
+      "file": "src/media.rs",
+      "ms": 148,
+      "status": "passed"
+     },
+     {
+      "name": "live_update_round_trip",
+      "file": "tests/live.rs",
+      "ms": 1047,
+      "status": "failed"
+     }
+    ]
+   }
+  }
+ }
+]
