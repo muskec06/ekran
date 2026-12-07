@@ -27,3 +27,11 @@ opt-level = 1
 
 [profile.dev.package."*"]
 opt-level = 2
+
+# Measured in results/2026-12-07-release-profile.json (D-022): 25.0 MB → 15.2 MB,
+# headless render unchanged. panic = "abort" is not used: the window turns
+# window-system panics into a JSON error with catch_unwind.
+[profile.release]
+strip = "symbols"
+lto = "fat"
+codegen-units = 1

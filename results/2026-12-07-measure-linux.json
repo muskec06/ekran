@@ -2,13 +2,16 @@
   "name": "measure",
   "date": "2026-12-07",
   "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs",
-  "profile": "release defaults",
-  "binary_bytes": 25009880,
-  "binary_bytes_stripped": 18251776,
+  "profile": "release (workspace Cargo.toml)",
+  "binary_bytes": 15219776,
+  "binary_bytes_stripped": 15219768,
   "headless_screenshot_ms": {
-    "median": 48.6,
+    "median": 41.3,
     "runs": 5,
     "command": "ekran show examples/approve.json --screenshot"
   },
-  "window_first_frame": "not measured (no display)"
+  "window_first_frame": {
+    "median_ms": 77.8,
+    "runs": 5
+  }
 }

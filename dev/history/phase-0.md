@@ -64,3 +64,11 @@ States: pending · partial · done · skipped · deferred
 - Measured: gallery 29/43 with zero placeholders (was 22); order-form and vendored login-form round-trip in tests.
 - Decision: D-017 (field errors after first edit; button disabled by its own checks; Enter → first enabled primary button). Step 06 split into 06a/06b.
 - Open: no date/time picker widget (text input); Slider drag not covered by a test.
+
+### 06b-tabs-modal — done (5fbc94b)
+- What exists: core resolves Tabs `tabs[].child` and Modal `trigger`/`content` into `Node.children`; draw.rs `tabs()` (selection in egui memory, hits `<id>:<index>`), `modal()` (egui::Modal, hits `<id>:close`), `DrawOutput.modal_open`; window Esc closes Modal first; `Harness::{with_screen_height, screenshot}`.
+- Next step uses: `ekran show <file>` / `ekran mcp` as they are; gate script drives CLI `--screenshot` + MCP `screenshot`, and prepares one [SCREEN] command for the user.
+- Run: `cargo test -p ekran-egui --test interaction`
+- Measured: gallery 30/43 with zero placeholders; the other 13 lack only Image (and AudioPlayer once), out of Phase 0 scope.
+- Decision: D-018 (Modal trigger opens only; Esc closes Modal before window).
+- Open: modal-open snapshot checked numerically only (backdrop brightness), not by eye.

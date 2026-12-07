@@ -56,7 +56,7 @@ result = {
     "name": "measure",
     "date": today,
     "machine": f"{platform.system()} {platform.release()} {platform.machine()}, {os.cpu_count()} CPUs",
-    "profile": "release defaults",
+    "profile": "release (workspace Cargo.toml)",
     "binary_bytes": size,
     "binary_bytes_stripped": stripped,
     "headless_screenshot_ms": {"median": round(statistics.median(headless), 1), "runs": runs,

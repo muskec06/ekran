@@ -1,0 +1,28 @@
+{
+  "name": "release-profile",
+  "date": "2026-12-07",
+  "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs, rustc 1.97.0",
+  "method": "cargo build --release -p ekran with CARGO_PROFILE_RELEASE_* overrides; headless = median of 9 runs of `ekran show examples/approve.json --screenshot`",
+  "variants": [
+    {"profile": "defaults", "binary_bytes": 25010752, "headless_ms": 49.5},
+    {"profile": "strip", "binary_bytes": 18253240, "headless_ms": 50.0},
+    {"profile": "strip + lto thin", "binary_bytes": 18428352, "headless_ms": 49.8},
+    {"profile": "strip + lto fat", "binary_bytes": 15528752, "headless_ms": 52.3},
+    {"profile": "strip + lto fat + cgu 1", "binary_bytes": 15219840, "headless_ms": 48.2, "chosen": true},
+    {"profile": "strip + lto fat + cgu 1 + panic abort", "binary_bytes": 13984672, "headless_ms": 47.0, "rejected": "breaks catch_unwind that turns window-system panics into WINDOW_ERROR (D-021)"},
+    {"profile": "strip + lto fat + cgu 1 + opt-level s", "binary_bytes": 10970592, "headless_ms": 59.7, "rejected": "headless +24 %, over the 10 % limit"},
+    {"profile": "strip + lto fat + cgu 1 + opt-level z", "binary_bytes": 10106752, "headless_ms": 91.3, "rejected": "headless +84 %"}
+  ],
+  "window_first_frame_ms_chosen": {"median": 77.8, "runs": 5, "display": "Xvfb + Mesa software GL", "before": 89.1},
+  "largest_crates_text_section": {
+    "tool": "cargo bloat --crates (unstripped, chosen profile; .text 10.2 MiB of 19.1 MiB file)",
+    "jsonschema": "2.3 MiB", "std": "1.5 MiB", "egui": "636 KiB", "winit": "551 KiB", "a2ui_runtime": "452 KiB",
+    "harfrust": "410 KiB", "vello_cpu": "404 KiB", "read_fonts": "337 KiB", "wayland_client": "289 KiB",
+    "regex_automata": "280 KiB", "skrifa": "260 KiB", "fancy_regex": "178 KiB", "regex_syntax": "178 KiB"
+  },
+  "candidates_not_done": [
+    "jsonschema (+regex, fancy_regex, referencing ≈ 3 MiB of .text): pulled by a2ui-runtime; ask upstream for a feature flag or validate without it",
+    "embedded fonts (default_fonts + monochrome_emoji_fonts) are in .rodata, not .text; a smaller emoji font subset could cut it",
+    "opt-level s only for jsonschema/regex packages (profile override) if a later step needs size"
+  ]
+}

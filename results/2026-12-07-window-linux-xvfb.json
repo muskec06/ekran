@@ -4,14 +4,14 @@
   "machine": "Linux 6.18.44-fc-v1252 x86_64, 4 CPUs, Xvfb + Mesa software OpenGL, no window manager",
   "passed": true,
   "first_frame_ms": {
-    "median": 89.1,
+    "median": 77.8,
     "runs": 5,
     "values": [
-      81.7,
-      97.1,
-      87.3,
-      94.6,
-      89.1
+      76.3,
+      79.4,
+      77.8,
+      75.1,
+      78.0
     ]
   },
   "checks": [
