@@ -3,8 +3,8 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-1/08-release (partial: waiting for the user to push tag v0.1.0-rc.1)
-**Report counter:** 1/4 completed steps
+**Next step:** phase-1/09-gate
+**Report counter:** 2/4 completed steps
 **Last report:** dev/reports/2026-12-07-phase-1-interim-2.md
 **Completed phases:** 0 (gate 2026-12-07)
 
@@ -29,13 +29,13 @@ Rules: CLAUDE.md → "Session rules".
 | [05-dev-catalog-b](steps/phase-1/05-dev-catalog-b.md) | done | 3f9e868 |
 | [06-express](steps/phase-1/06-express.md) | done | 7b1da0e |
 | [07-terminal-fallback](steps/phase-1/07-terminal-fallback.md) | done | e5f225b |
-| [08-release](steps/phase-1/08-release.md) | partial | c6863c4, cdfa200, ded2068 |
+| [08-release](steps/phase-1/08-release.md) | done | (this push) |
 | [09-gate](steps/phase-1/09-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- Push tag `v0.1.0-rc.1` on main (the session proxy refuses tag pushes, 403). This starts release.yml.
+- Nothing. (Tags are pushed by the user: the session proxy refuses tag pushes.)
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
@@ -58,9 +58,10 @@ States: pending · partial · done · skipped · deferred
 - Decision: D-027
 - Open: iTerm2/kitty image not seen in a real terminal (escape bytes tested only); Windows console path not run; Tabs/Modal shown flattened
 
-### 08-release — partial (ded2068)
-- What exists: .github/workflows/release.yml (tag vX.Y.Z → 5 targets, SHA256SUMS, GitHub Release, install job on 4 runners); install.sh, install.ps1 (checksum, per-user dir, PATH); version 0.1.0-rc.1; docs/claude-code.md "Install"; check.sh runs gate_phase0 (CI had been red since c0e9505 on its old tool list; fixed, plus Windows-only test/clippy/CRLF fixes)
-- Run: EKRAN_BASE_URL=file://<dir> EKRAN_VERSION=vX sh install.sh (tested locally: install, checksum mismatch, missing release)
-- Measured: CI 7/7 green on ded2068; release workflow not run yet; install.ps1 not run yet
-- Decision: D-028 (GitHub Releases, no signing for now: user)
-- Remaining: user pushes the tag; then check the release run (build 5, publish, install 4) and mark done, or fix what fails
+### 08-release — done (this push)
+- What exists: .github/workflows/release.yml (tag vX.Y.Z → 5 targets, SHA256SUMS, GitHub Release, install job on 4 runners); install.sh, install.ps1; version 0.1.0-rc.1; docs/claude-code.md "Install"; check.sh runs gate_phase0
+- Next step uses: release v0.1.0-rc.1 (pre-release) on GitHub; `EKRAN_VERSION=v0.1.0-rc.1 sh install.sh`
+- Run: EKRAN_VERSION=v0.1.0-rc.1 sh install.sh
+- Measured: release run 47811615767 all green (build 5/5, publish, install 4/4 incl. install.ps1), ~8 min; archives 5.7–7.3 MB (results/2026-12-07-release-rc1.json); install from the real release in the container OK
+- Decision: D-028; tags are pushed by the user (proxy 403 on tag push)
+- Open: unsigned binaries (Gatekeeper/SmartScreen from a browser download not tried); Windows ARM64 uses the x86_64 build

@@ -1,0 +1,15 @@
+{
+  "step": "phase-1/08-release",
+  "tag": "v0.1.0-rc.1",
+  "workflow_run": 47811615767,
+  "jobs": "build 5/5, publish, install 4/4 (ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest): all success",
+  "wall_clock_min": "about 8 (11:35:30-11:43:37 UTC)",
+  "archive_bytes": {
+    "ekran-x86_64-unknown-linux-gnu.tar.gz": 7300253,
+    "ekran-aarch64-unknown-linux-gnu.tar.gz": 6611437,
+    "ekran-aarch64-apple-darwin.tar.gz": 5729736,
+    "ekran-x86_64-apple-darwin.tar.gz": 6355231,
+    "ekran-x86_64-pc-windows-msvc.zip": 6449175
+  },
+  "extra_check": "install.sh from the published release in the cloud container (Linux x86_64): installed 0.1.0-rc.1, headless screenshot OK"
+}
