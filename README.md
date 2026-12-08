@@ -10,9 +10,9 @@ and Ekran draws it natively. One binary, no web view, no Electron.
 
 *Ekran* means "screen" in Turkish and several other languages.
 
-> **Status: release candidate (`v0.1.0-rc.1`).** It installs and works on
-> Linux, macOS and Windows; expect rough edges. The binaries are not
-> code-signed yet.
+> **Status: first release (`v0.1.0`).** It installs and works on Linux,
+> macOS and Windows; expect rough edges. The binaries are not code-signed
+> yet. Changes: [CHANGELOG.md](CHANGELOG.md).
 
 ![A script asks for approval in Ekran, the user clicks Approve, the script continues](docs/images/demo.gif)
 
@@ -33,7 +33,7 @@ Linux and macOS (x86_64, arm64), into `~/.local/bin`:
 
 <!-- readme-check: skip (downloads and installs) -->
 ```bash
-curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | EKRAN_VERSION=v0.1.0-rc.1 sh
+curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | sh
 ```
 
 Windows (x86_64, PowerShell), into `%LOCALAPPDATA%\Programs\ekran`, added to
@@ -41,11 +41,11 @@ your user PATH:
 
 <!-- readme-check: skip (Windows) -->
 ```powershell
-$env:EKRAN_VERSION='v0.1.0-rc.1'; irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
 ```
 
 The scripts check the download against the release's `SHA256SUMS` and change
-nothing else. `EKRAN_VERSION` is needed while only a pre-release exists. From
+nothing else; `EKRAN_VERSION=v0.1.0` pins a version. From
 source: `cargo install --locked --git https://github.com/muskec06/ekran ekran`.
 More: [docs/install.md](docs/install.md).
 

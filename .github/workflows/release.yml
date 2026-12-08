@@ -69,6 +69,10 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: CHANGELOG.md
+          sparse-checkout-cone-mode: false
       - uses: actions/download-artifact@v4
         with:
           path: dist
@@ -80,10 +84,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flag=""
-          case "$GITHUB_REF_NAME" in *-*) flag="--prerelease" ;; esac
+          version=${GITHUB_REF_NAME#v}
+          # Release notes: the CHANGELOG section of this version (required
+          # for a stable release); pre-releases fall back to generated notes.
+          awk -v v="$version" '/^## \[/ { on = index($0, "[" v "]") > 0; next } /^\[.*\]: / { next } on' \
+            CHANGELOG.md > notes.md
+          case "$GITHUB_REF_NAME" in
+            *-*) flags="--prerelease"; [ -s notes.md ] && flags="$flags --notes-file notes.md" || flags="$flags --generate-notes" ;;
+            *) grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
+               flags="--notes-file notes.md" ;;
+          esac
           gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --title "Ekran $GITHUB_REF_NAME" --generate-notes $flag
+            --title "Ekran $GITHUB_REF_NAME" $flags
 
   install:
     needs: publish
@@ -120,3 +132,18 @@ jobs:
           if ($version -notlike "*$($env:GITHUB_REF_NAME.TrimStart('v'))*") { throw "version: $version" }
           & $exe show examples/approve.json --screenshot approve.png
           if (-not (Test-Path approve.png)) { throw 'no screenshot' }
+      # A stable release: the README one-liners, unpinned, must get this version.
+      - name: README one-liner (latest)
+        if: runner.os != 'Windows' && !contains(github.ref_name, '-')
+        run: |
+          curl -fsSL https://raw.githubusercontent.com/${{ github.repository }}/main/install.sh \
+            | EKRAN_INSTALL_DIR="$RUNNER_TEMP/latest" sh
+          "$RUNNER_TEMP/latest/ekran" --version | grep -F "${GITHUB_REF_NAME#v}"
+      - name: README one-liner (latest, Windows)
+        if: runner.os == 'Windows' && !contains(github.ref_name, '-')
+        shell: pwsh
+        run: |
+          Remove-Item -Recurse -Force (Join-Path $env:LOCALAPPDATA 'Programs\ekran')
+          irm https://raw.githubusercontent.com/${{ github.repository }}/main/install.ps1 | iex
+          $version = & (Join-Path $env:LOCALAPPDATA 'Programs\ekran\ekran.exe') --version
+          if ($version -notlike "*$($env:GITHUB_REF_NAME.TrimStart('v'))*") { throw "version: $version" }

@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-2/07-release
+**Next step:** phase-2/07-release — the user pushes tag v0.1.0, then the release run and a clean install are checked
 **Report counter:** 1/4 completed steps
 **Last report:** dev/reports/2026-12-08-phase-2-interim.md
 **Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
@@ -30,7 +30,7 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 | [04-recording](steps/phase-2/04-recording.md) [SCREEN] | done | eb4afc3 |
 | [05-comparison](steps/phase-2/05-comparison.md) | done | (this push) |
 | [06-legal-community](steps/phase-2/06-legal-community.md) | done | this push |
-| [07-release](steps/phase-2/07-release.md) | pending | |
+| [07-release](steps/phase-2/07-release.md) | partial (waiting for tag v0.1.0) | this push |
 | [08-gate](steps/phase-2/08-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
@@ -42,13 +42,6 @@ States: pending · partial · done · skipped · deferred
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
 
 ## Handoff notes (last 3)
-
-### 04-recording — done (eb4afc3)
-- What exists: scripts/record_demo.py (Xvfb 1280×720, xterm, real window, pointer click on Approve found in a captured frame, terminal log must show "Approved"); examples/migrate-demo.sh; scripts/recording_to_gif.sh; docs/images/demo.gif in the README top
-- Run: python3 scripts/record_demo.py
-- Measured: 7.6 s; demo.gif 79 KB, demo.webp 687 KB (results/2026-12-08-recording.json); frames: button visible 2.5–5 s, gone after the click
-- Decision: D-032 (Linux recording of a script, captioned as such)
-- Open: no agent in the scene; GIF not looked at by me (image budget)
 
 ### 05-comparison — done (this push)
 - What exists: docs/comparison.md (8 alternatives × what/web view/terminal agent/A2UI/platforms/headless/licence, dated 2026-12-08); results/2026-12-08-comparison-sources.json (sources, registry dates, what we verified directly); README "Related work" links it
@@ -63,3 +56,8 @@ States: pending · partial · done · skipped · deferred
 - Measured: 331 crates in the binary, 168 distinct licence texts, 0 licence problems; notices file 614 KB
 - Open: notices inside an archive not yet seen (first release run is 07); private vulnerability reporting must be enabled in repo settings (user)
 - Decision: D-033 keep "ekran" (free on crates.io, Homebrew, winget, npm, PyPI); trademark search not done (owner)
+
+### 07-release — partial (this push)
+- What exists: version 0.1.0 (Cargo.toml); CHANGELOG.md; README/docs install one-liners unpinned (latest); release.yml takes notes from the CHANGELOG section (required for stable tags) and, for stable tags, installs with the unpinned README one-liners on 4 runners; readme_check fails if a stable version has no CHANGELOG section
+- Run: git tag v0.1.0 && git push origin v0.1.0 (user)
+- Remaining: user pushes the tag; release run green; [SCREEN] clean install by the user; code-signing decision (D-028) with the user

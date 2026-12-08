@@ -27,3 +27,10 @@
 - Measured: 5 blocks run, 17 skipped (install/window/terminal), 0 failures
 - Decision: D-031 ([SCREEN] check replaced by clean-runner installs; binaries.yml removed)
 - Next step uses: docs/images/ for the recording; README top section
+
+### 04-recording — done (eb4afc3)
+- What exists: scripts/record_demo.py (Xvfb 1280×720, xterm, real window, pointer click on Approve found in a captured frame, terminal log must show "Approved"); examples/migrate-demo.sh; scripts/recording_to_gif.sh; docs/images/demo.gif in the README top
+- Run: python3 scripts/record_demo.py
+- Measured: 7.6 s; demo.gif 79 KB, demo.webp 687 KB (results/2026-12-08-recording.json); frames: button visible 2.5–5 s, gone after the click
+- Decision: D-032 (Linux recording of a script, captioned as such)
+- Open: no agent in the scene; GIF not looked at by me (image budget)

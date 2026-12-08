@@ -2,14 +2,14 @@
 
 Release binaries for Linux (x86_64, arm64), macOS (arm64, x86_64) and Windows
 (x86_64) are on [GitHub Releases](https://github.com/muskec06/ekran/releases).
-Only a pre-release (`v0.1.0-rc.1`) exists so far, so name it with
-`EKRAN_VERSION`; without it the scripts look for the latest stable release.
+The scripts install the latest stable release; set `EKRAN_VERSION` (for
+example `v0.1.0`) to pin a version or to install a pre-release.
 
 ## Linux and macOS
 
 <!-- readme-check: skip (downloads and installs) -->
 ```bash
-curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | EKRAN_VERSION=v0.1.0-rc.1 sh
+curl -fsSL https://raw.githubusercontent.com/muskec06/ekran/main/install.sh | sh
 ```
 
 Installs `ekran` into `~/.local/bin` (`EKRAN_INSTALL_DIR` changes it) and says
@@ -20,7 +20,7 @@ or `shasum`.
 
 <!-- readme-check: skip (Windows) -->
 ```powershell
-$env:EKRAN_VERSION='v0.1.0-rc.1'; irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
+irm https://raw.githubusercontent.com/muskec06/ekran/main/install.ps1 | iex
 ```
 
 Installs `ekran.exe` into `%LOCALAPPDATA%\Programs\ekran` and adds that folder

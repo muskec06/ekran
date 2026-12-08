@@ -9,6 +9,7 @@
   built `ekran` first on PATH.
 - The `ekran --help` text in docs/cli.md equals the binary's.
 - Relative links and images point to files that exist.
+- CHANGELOG.md has a section for a stable Cargo version.
 
 Usage: python3 scripts/readme_check.py   (exit 1 on any failure)
 """
@@ -106,6 +107,10 @@ def main():
     actual = (help_text.stdout + help_text.stderr).strip()
     if not m or m.group(1).strip() != actual:
         fail("docs/cli.md: `ekran --help` text is out of date")
+
+    version = re.search(r'^version = "([^"]+)"', open(os.path.join(ROOT, "Cargo.toml")).read(), re.M).group(1)
+    if "-" not in version and f"## [{version}]" not in open(os.path.join(ROOT, "CHANGELOG.md"), encoding="utf-8").read():
+        fail(f"CHANGELOG.md: no section for version {version}")
 
     print(f"readme: {ran} blocks ran, {skipped} skipped, {len(failures)} failures")
     return 1 if failures else 0
