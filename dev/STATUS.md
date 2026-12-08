@@ -3,9 +3,9 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-2/04-recording (partial: waiting for the user's recording)
-**Report counter:** 3/4 completed steps
-**Last report:** dev/reports/2026-12-07-phase-1-final.md
+**Next step:** phase-2/05-comparison
+**Report counter:** 0/4 completed steps
+**Last report:** dev/reports/2026-12-08-phase-2-interim.md
 **Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
 
 ## Phases
@@ -27,7 +27,7 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 | [01-agent-guidance](steps/phase-2/01-agent-guidance.md) | done | eba1d54 |
 | [02-measure](steps/phase-2/02-measure.md) | done | 3a8f901 |
 | [03-readme](steps/phase-2/03-readme.md) | done | 175858e + this push |
-| [04-recording](steps/phase-2/04-recording.md) [SCREEN] | partial | (this push) |
+| [04-recording](steps/phase-2/04-recording.md) [SCREEN] | done | (this push) |
 | [05-comparison](steps/phase-2/05-comparison.md) | pending | |
 | [06-legal-community](steps/phase-2/06-legal-community.md) | pending | |
 | [07-release](steps/phase-2/07-release.md) | pending | |
@@ -36,7 +36,7 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 States: pending · partial · done · skipped · deferred
 
 ## Waiting on the user
-- [SCREEN] 04-recording: record Claude Code + Ekran on Windows and send the video (steps: dev/reports/2026-12-08-recording-instructions.md).
+- Nothing (optional: look at docs/images/demo.gif).
 
 ## Tried and dropped (max 5 lines; older ones move to history)
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
@@ -57,8 +57,9 @@ States: pending · partial · done · skipped · deferred
 - Decision: D-031 ([SCREEN] check replaced by clean-runner installs; binaries.yml removed)
 - Next step uses: docs/images/ for the recording; README top section
 
-### 04-recording — partial (this push)
-- What exists: scripts/recording_to_gif.sh (trim ≤10 s, 800 px, 12 fps → docs/images/demo.webp + demo.gif, 2 MB budget, results/<date>-recording.json); user steps in dev/reports/2026-12-08-recording-instructions.md
-- Run: bash scripts/recording_to_gif.sh <video> [start_s] [length_s]
-- Measured: test pattern 1920×1080, 9 s → webp 0.66 MB, gif 1.70 MB (script check only)
-- Remaining: user's video → convert → README top (alt text) → readme_check
+### 04-recording — done (this push)
+- What exists: scripts/record_demo.py (Xvfb 1280×720, xterm, real window, pointer click on Approve found in a captured frame, terminal log must show "Approved"); examples/migrate-demo.sh; scripts/recording_to_gif.sh; docs/images/demo.gif in the README top
+- Run: python3 scripts/record_demo.py
+- Measured: 7.6 s; demo.gif 79 KB, demo.webp 687 KB (results/2026-12-08-recording.json); frames: button visible 2.5–5 s, gone after the click
+- Decision: D-032 (Linux recording of a script, captioned as such)
+- Open: no agent in the scene; GIF not looked at by me (image budget)

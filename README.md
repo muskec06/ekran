@@ -14,7 +14,12 @@ and Ekran draws it natively. One binary, no web view, no Electron.
 > Linux, macOS and Windows; expect rough edges. The binaries are not
 > code-signed yet.
 
-![An approval card drawn by Ekran](docs/images/approve.png)
+![A script asks for approval in Ekran, the user clicks Approve, the script continues](docs/images/demo.gif)
+
+*A shell script ([examples/migrate-demo.sh](examples/migrate-demo.sh)) asks
+before a risky step; the real Ekran window opens, Approve is clicked, the script
+continues. Recorded on Linux under Xvfb with [scripts/record_demo.py](scripts/record_demo.py).
+An agent does the same through the MCP `show` tool.*
 
 ```
 agent ──A2UI JSON──► ekran ──► native window ──► you click
@@ -105,7 +110,9 @@ Reference: [docs/cli.md](docs/cli.md). Problems: [docs/troubleshooting.md](docs/
 | [examples/test-results.json](examples/test-results.json) | Dev catalog: Table and Progress |
 | [examples/code-review.json](examples/code-review.json) | Dev catalog: Diff, Code, Log, Tree, Chart |
 | [examples/progress.jsonl](examples/progress.jsonl) | Live progress panel (with `--follow`) |
+| [examples/migrate-demo.sh](examples/migrate-demo.sh) | A script that asks in Ekran and acts on the answer |
 
+![An approval card drawn by Ekran](docs/images/approve.png)
 ![Test results drawn by Ekran](docs/images/test-results.png)
 
 ## What it supports

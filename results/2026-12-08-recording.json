@@ -1,0 +1,9 @@
+{
+  "name": "recording",
+  "source": "demo.mp4",
+  "trim": {"start_s": 0, "length_s": 10},
+  "filters": "fps=12,scale=800:-1:flags=lanczos",
+  "webp_bytes": 686724,
+  "gif_bytes": 79263,
+  "budget_bytes": 2097152
+}
