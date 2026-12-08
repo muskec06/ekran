@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-2/07-release — the user pushes tag v0.1.0, then the release run and a clean install are checked
+**Next step:** phase-2/07-release — v0.1.0 is published; the user confirms a clean install, then the signing decision
 **Report counter:** 1/4 completed steps
 **Last report:** dev/reports/2026-12-08-phase-2-interim.md
 **Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
@@ -30,7 +30,7 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 | [04-recording](steps/phase-2/04-recording.md) [SCREEN] | done | eb4afc3 |
 | [05-comparison](steps/phase-2/05-comparison.md) | done | (this push) |
 | [06-legal-community](steps/phase-2/06-legal-community.md) | done | this push |
-| [07-release](steps/phase-2/07-release.md) | partial (waiting for tag v0.1.0) | this push |
+| [07-release](steps/phase-2/07-release.md) | partial (released; waiting for the user's clean install) | this push |
 | [08-gate](steps/phase-2/08-gate.md) | pending | |
 
 States: pending · partial · done · skipped · deferred
@@ -60,4 +60,5 @@ States: pending · partial · done · skipped · deferred
 ### 07-release — partial (this push)
 - What exists: version 0.1.0 (Cargo.toml); CHANGELOG.md; README/docs install one-liners unpinned (latest); release.yml takes notes from the CHANGELOG section (required for stable tags) and, for stable tags, installs with the unpinned README one-liners on 4 runners; readme_check fails if a stable version has no CHANGELOG section
 - Run: git tag v0.1.0 && git push origin v0.1.0 (user)
-- Remaining: user pushes the tag; release run green; [SCREEN] clean install by the user; code-signing decision (D-028) with the user
+- Measured: release run 48163934396 green (3rd attempt; macOS x86_64 job twice got no runner): 5 archives + SHA256SUMS, notes from CHANGELOG, pinned and unpinned installs pass on 4 runners
+- Remaining: [SCREEN] clean install by the user; code-signing decision (D-028) with the user
