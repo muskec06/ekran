@@ -1,0 +1,43 @@
+name: Bug
+description: Something renders wrong, crashes, or returns the wrong result
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Ekran version
+      description: Output of `ekran --version`
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options: [Linux (X11), Linux (Wayland), macOS, Windows, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: How you ran it
+      options: [MCP server (agent), CLI window, CLI --screenshot, CLI --terminal, CLI --follow]
+    validations:
+      required: true
+  - type: textarea
+    id: payload
+    attributes:
+      label: Payload
+      description: The A2UI JSON (remove anything private)
+      render: json
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: stdout JSON and stderr lines
+      render: text

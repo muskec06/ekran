@@ -3,7 +3,7 @@
 Each session does the first "pending" or "partial" step in the table below.
 Rules: CLAUDE.md → "Session rules".
 
-**Next step:** phase-2/06-legal-community
+**Next step:** phase-2/06-legal-community (waiting for the user's answer on the name check), then 07-release
 **Report counter:** 1/4 completed steps
 **Last report:** dev/reports/2026-12-08-phase-2-interim.md
 **Completed phases:** 0 (gate 2026-12-07), 1 (gate 2026-12-07)
@@ -29,7 +29,7 @@ User decision at the Phase 1 gate (2026-12-07): continue.
 | [03-readme](steps/phase-2/03-readme.md) | done | 175858e + this push |
 | [04-recording](steps/phase-2/04-recording.md) [SCREEN] | done | eb4afc3 |
 | [05-comparison](steps/phase-2/05-comparison.md) | done | (this push) |
-| [06-legal-community](steps/phase-2/06-legal-community.md) | pending | |
+| [06-legal-community](steps/phase-2/06-legal-community.md) | partial (name question open) | this push |
 | [07-release](steps/phase-2/07-release.md) | pending | |
 | [08-gate](steps/phase-2/08-gate.md) | pending | |
 
@@ -42,13 +42,6 @@ States: pending · partial · done · skipped · deferred
 - Pushing a git tag from the cloud session: proxy answers 403 (branch pushes only) → the user pushes tags.
 
 ## Handoff notes (last 3)
-
-### 03-readme — done (3c455da)
-- What exists: README.md rewritten (install, Claude Code, CLI, examples, numbers from results/, roadmap states); docs/install.md, docs/cli.md (help text checked), docs/troubleshooting.md; docs/images/*.png from scripts/readme_images.sh; scripts/readme_check.py in check.sh (every shell block marked; marked ones run; links resolve)
-- Run: python3 scripts/readme_check.py
-- Measured: 5 blocks run, 17 skipped (install/window/terminal), 0 failures
-- Decision: D-031 ([SCREEN] check replaced by clean-runner installs; binaries.yml removed)
-- Next step uses: docs/images/ for the recording; README top section
 
 ### 04-recording — done (eb4afc3)
 - What exists: scripts/record_demo.py (Xvfb 1280×720, xterm, real window, pointer click on Approve found in a captured frame, terminal log must show "Approved"); examples/migrate-demo.sh; scripts/recording_to_gif.sh; docs/images/demo.gif in the README top
@@ -63,3 +56,10 @@ States: pending · partial · done · skipped · deferred
 - Run: n.a. (re-check sources by hand)
 - Measured: none (facts from sources); verified directly: webview-cli macOS-only/WKWebView, Claude Code has no MCP Apps mark in the client matrix
 - Open: GitHub API was unavailable (403) for the research, so last activity is from npm/crates.io
+
+### 06-legal-community — partial (this push)
+- What exists: scripts/third_party.py (--check in check.sh; --out writes THIRD-PARTY-NOTICES.txt: 331 crates, licence texts, font, A2UI); release.yml puts it in every archive; licenses/BSL-1.0.txt (clipboard-win ships none); NOTICE (font, notices); SECURITY.md; CONTRIBUTING.md; .github/ISSUE_TEMPLATE/{bug,feature,config}.yml
+- Run: python3 scripts/third_party.py --check
+- Measured: 331 crates in the binary, 168 distinct licence texts, 0 licence problems; notices file 614 KB
+- Open: notices inside an archive not yet seen (first release run is 07); private vulnerability reporting must be enabled in repo settings (user)
+- Remaining: user's answer on trademark / package-name check for "ekran"

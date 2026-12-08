@@ -6,3 +6,4 @@ out/
 snapshots/**/*.new.png
 snapshots/**/*.diff.png
 __pycache__/
+THIRD-PARTY-NOTICES.txt

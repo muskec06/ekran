@@ -20,3 +20,10 @@
 - Run: gh workflow measure (or python3 scripts/measure_release.py <ekran>)
 - Measured (medians, GitHub runners): binary 12.1 (macOS) – 16.5 MB (Linux x86_64), archives 5.7–7.3 MB; headless screenshot 55–112 ms; MCP first screenshot incl. start 56–104 ms, warm 41–54 ms; first window frame Linux Xvfb 86–97 ms, macOS VM 406 ms, Windows not measured (no frame in 60 s on the runner)
 - Open: real-desktop cold start (user's Windows PC) not measured; VM numbers vary run to run (macOS 204 ms in window_test vs 406 ms here)
+
+### 03-readme — done (3c455da)
+- What exists: README.md rewritten (install, Claude Code, CLI, examples, numbers from results/, roadmap states); docs/install.md, docs/cli.md (help text checked), docs/troubleshooting.md; docs/images/*.png from scripts/readme_images.sh; scripts/readme_check.py in check.sh (every shell block marked; marked ones run; links resolve)
+- Run: python3 scripts/readme_check.py
+- Measured: 5 blocks run, 17 skipped (install/window/terminal), 0 failures
+- Decision: D-031 ([SCREEN] check replaced by clean-runner installs; binaries.yml removed)
+- Next step uses: docs/images/ for the recording; README top section

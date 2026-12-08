@@ -39,6 +39,12 @@ jobs:
       - name: build
         shell: bash
         run: cargo build --release --locked -p ekran --target ${{ matrix.target }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: third-party notices
+        shell: bash
+        run: python scripts/third_party.py --out THIRD-PARTY-NOTICES.txt
       - name: archive
         shell: bash
         run: |
@@ -47,7 +53,7 @@ jobs:
           cp target/${{ matrix.target }}/release/ekran "$name/" 2>/dev/null \
             || cp target/${{ matrix.target }}/release/ekran.exe "$name/"
           cp examples/*.json "$name/examples/"
-          cp README.md docs/claude-code.md LICENSE-MIT LICENSE-APACHE NOTICE "$name/"
+          cp README.md docs/claude-code.md LICENSE-MIT LICENSE-APACHE NOTICE THIRD-PARTY-NOTICES.txt "$name/"
           if [ "${{ runner.os }}" = Windows ]; then
             7z a -tzip "$name.zip" "$name" > /dev/null
           else

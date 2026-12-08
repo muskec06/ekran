@@ -1,0 +1,20 @@
+name: Idea or component request
+description: Something you want an agent to be able to show you
+labels: [enhancement]
+body:
+  - type: textarea
+    id: situation
+    attributes:
+      label: The situation
+      description: What is the agent doing, and what should it show you at that moment?
+    validations:
+      required: true
+  - type: textarea
+    id: interaction
+    attributes:
+      label: What you would do in the window
+      description: Read, choose, edit, approve… and what the agent should get back
+  - type: textarea
+    id: today
+    attributes:
+      label: How you handle it today

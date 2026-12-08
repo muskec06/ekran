@@ -183,7 +183,8 @@ screen. A sourced, dated comparison: [docs/comparison.md](docs/comparison.md).
 ## Contributing
 
 Issues describing what you would want an agent to show you are the most useful
-contribution right now. Pull requests: run `bash scripts/check.sh` first.
+contribution right now. Pull requests: see [CONTRIBUTING.md](CONTRIBUTING.md).
+Security reports: [SECURITY.md](SECURITY.md).
 
 ## License
 

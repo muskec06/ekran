@@ -26,6 +26,8 @@ run test cargo test --workspace --quiet
 run gate-phase0 env EKRAN_GATE_OUT="${TMPDIR:-/tmp}/ekran-gate-phase0.json" python3 scripts/gate_phase0.py
 # README and docs: command blocks run, links resolve, --help text current.
 run readme python3 scripts/readme_check.py
+# Every crate in the binary has a permissive licence and a licence text.
+run licences python3 scripts/third_party.py --check
 # The optional A2UI Express input (feature `express`, off by default).
 run clippy-express cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
 run test-express cargo test -p ekran --features express --test express --quiet
