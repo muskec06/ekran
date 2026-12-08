@@ -175,9 +175,10 @@ Current state: [dev/STATUS.md](dev/STATUS.md).
 ## Related work
 
 Ekran builds on the [A2UI](https://github.com/a2ui-project/a2ui) protocol and
-its catalog. Renderers for A2UI exist for web and mobile frameworks, and Rust
-libraries implement the protocol; Ekran's aim is narrower: an installable tool
-that gives terminal agents a screen.
+its catalog. A2UI renderers exist for web and mobile frameworks, MCP Apps
+shows HTML inside chat hosts, and Rust libraries implement the protocol;
+Ekran's aim is narrower: an installable tool that gives terminal agents a
+screen. A sourced, dated comparison: [docs/comparison.md](docs/comparison.md).
 
 ## Contributing
 

@@ -13,3 +13,10 @@
 - Measured: +1166 chars per MCP session (instructions 704→1162, tools/list 4687→5395); tokens not measured
 - Decision: D-030
 - Open: hints match error text from a2ui-runtime; a crate update may change the wording (tests will catch it)
+
+### 02-measure — done (3a8f901)
+- What exists: scripts/measure_release.py (size, headless, MCP cold/warm, window first frame; medians of 7); .github/workflows/measure.yml (installs a tag with the install scripts on 4 runners; dispatch input `tag`)
+- Next step uses: results/2026-12-07-measure-{linux-x86_64,linux-aarch64,darwin-arm64,windows-amd64}.json (v0.1.0-rc.1, run 47857254019)
+- Run: gh workflow measure (or python3 scripts/measure_release.py <ekran>)
+- Measured (medians, GitHub runners): binary 12.1 (macOS) – 16.5 MB (Linux x86_64), archives 5.7–7.3 MB; headless screenshot 55–112 ms; MCP first screenshot incl. start 56–104 ms, warm 41–54 ms; first window frame Linux Xvfb 86–97 ms, macOS VM 406 ms, Windows not measured (no frame in 60 s on the runner)
+- Open: real-desktop cold start (user's Windows PC) not measured; VM numbers vary run to run (macOS 204 ms in window_test vs 406 ms here)

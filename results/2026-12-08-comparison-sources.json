@@ -1,0 +1,29 @@
+{
+  "name": "comparison-sources",
+  "date": "2026-12-08",
+  "method": "project READMEs, official docs and package registries (npm, crates.io); GitHub API unavailable from the session (403), so last-activity dates come from registries",
+  "verified_directly": [
+    "webview-cli README: macOS 12+ only, WKWebView, Claude Code skill",
+    "modelcontextprotocol.io/extensions/client-matrix: Claude Code row has no MCP Apps mark (has Skills, Tasks)"
+  ],
+  "last_activity": {
+    "@a2ui/react": "0.17.0, 2026-12-01",
+    "@modelcontextprotocol/ext-apps": "2.0.4, 2026-10-27",
+    "webview-cli": "CHANGELOG 0.2.0, 2026-04-17",
+    "a2ui (crate, Liangdi)": "0.3.1, 2026-06-18",
+    "a2ui-rs (crate)": "0.3.1, 2026-12-07",
+    "@json-render/core": "0.23.2, 2026-11-19",
+    "@openuidev/react-lang": "1.3.0, 2026-12-07",
+    "@copilotkit/react-core": "1.91.0, 2026-12-01"
+  },
+  "sources": {
+    "a2ui": ["https://github.com/google/A2UI", "https://raw.githubusercontent.com/a2ui-project/a2ui/main/README.md", "https://registry.npmjs.org/@a2ui/react"],
+    "mcp-apps": ["https://github.com/modelcontextprotocol/ext-apps", "https://modelcontextprotocol.io/extensions/client-matrix", "https://registry.npmjs.org/@modelcontextprotocol/ext-apps"],
+    "webview-cli": ["https://github.com/giannimassi/webview-cli", "https://raw.githubusercontent.com/giannimassi/webview-cli/main/README.md", "https://raw.githubusercontent.com/giannimassi/webview-cli/main/CHANGELOG.md"],
+    "liangdi-a2ui": ["https://github.com/Liangdi/a2ui", "https://raw.githubusercontent.com/Liangdi/a2ui/master/README.md", "https://crates.io/api/v1/crates/a2ui"],
+    "a2ui-rs": ["https://github.com/chainyo/a2ui-rs", "https://crates.io/api/v1/crates/a2ui-rs"],
+    "json-render": ["https://github.com/vercel-labs/json-render", "https://registry.npmjs.org/@json-render/core"],
+    "openui": ["https://raw.githubusercontent.com/thesysdev/openui/main/README.md", "https://registry.npmjs.org/@openuidev/react-lang"],
+    "copilotkit": ["https://github.com/CopilotKit/CopilotKit", "https://registry.npmjs.org/@copilotkit/react-core"]
+  }
+}
