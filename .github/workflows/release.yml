@@ -94,8 +94,16 @@ jobs:
             *) grep -q '[^[:space:]]' notes.md || { echo "CHANGELOG.md has no section for $version"; exit 1; }
                flags="--notes-file notes.md" ;;
           esac
-          gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
-            --title "Ekran $GITHUB_REF_NAME" $flags
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            # Made on the GitHub web page (Releases -> Draft a new release):
+            # attach the archives and set title and notes.
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            [ -s notes.md ] && set -- --notes-file notes.md || set --
+            gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "Ekran $GITHUB_REF_NAME" "$@"
+          else
+            gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" \
+              --title "Ekran $GITHUB_REF_NAME" $flags
+          fi
 
   install:
     needs: publish
