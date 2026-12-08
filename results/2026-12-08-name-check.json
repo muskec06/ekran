@@ -1,0 +1,14 @@
+{
+  "name": "name-check",
+  "date": "2026-12-08",
+  "term": "ekran",
+  "checks": {
+    "crates.io": {"query": "GET https://crates.io/api/v1/crates/ekran", "result": "404 (free)", "search_q_ekran": "no crate named or prefixed ekran"},
+    "homebrew-core formula": {"query": "GET https://formulae.brew.sh/api/formula/ekran.json", "result": "404 (free)"},
+    "homebrew cask": {"query": "GET https://formulae.brew.sh/api/cask/ekran.json", "result": "404 (free)"},
+    "winget": {"query": "microsoft/winget-pkgs HEAD, file tree under manifests/ matching '/ekran'", "result": "no match (free)"},
+    "npm": {"query": "GET https://registry.npmjs.org/ekran", "result": "404 (free)"},
+    "pypi": {"query": "GET https://pypi.org/pypi/ekran/json", "result": "404 (free)"}
+  },
+  "trademark": "not checked: registry searches (TURKPATENT, EUIPO, USPTO, WIPO) are for the owner; 'ekran' is a common Turkish/Slavic word for 'screen'"
+}
